@@ -37,7 +37,9 @@ headers of a group makes NewsCache fetch the overview records of those
 `XOVER` for the records it doesn't have), not the whole group. Each step
 is compared with the server again only after `GroupTimeout`; within that
 time only newer articles are fetched. Articles the server no longer lists
-are removed from the spool then.
+are removed from the spool then. When the server's last number goes down
+(its newest articles cancelled or expired, or a server farm whose
+frontends lag behind), only the cached articles above it are dropped.
 
 - A group's index in the spool covers at most the newest 10000000 article
   numbers that clients have read (80 MB). Articles further back are still
@@ -54,6 +56,12 @@ to its last: 57 GB for a binary group with numbers from 60000000000 to
 67486767815. A group database never shrinks; to get the space of such an
 old `.db` back, remove the group's directory (NewsCache fetches what
 clients ask for again).
+
+Going back to 1.3.21 or older: they open the new spools, but drop a
+group's cached articles the first time they use it (its index now starts
+above the server's first number, which they take for a renumbered group).
+The `.art` files of big articles stay until `newscacheclean` needs the
+space.
 
 ### 64-bit article numbers
 
@@ -87,7 +95,10 @@ forms of `XHDR`, `XPAT` and `HDR`:
   record, so an article crossposted to several groups is fetched once;
 - otherwise go to the upstream server by message-ID.
 
-The client's `Read` list applies as always.
+The client's `Read` list applies as always: an article is served if the
+client may read one of the groups in its `Newsgroups` header, and it is
+never fetched by number into a group the client may not read (it comes by
+message-ID then).
 
 The history is filled when overview records and articles are stored, and
 when an article is read from the spool, so a spool of an older version
@@ -98,19 +109,29 @@ that Message-ID, so a stale entry can't serve a wrong article.
 
 The layout follows go-pugleaf's history (INN's works similarly): 16 files
 `.history/0` to `.history/f`. The MD5 hash of the Message-ID in hex picks
-the file (first digit) and one of its 256 buckets (next two digits). A
+the file (first digit) and one of its 65536 buckets (next four digits). A
 record holds the Message-ID and its locations, `group:number,...`. Each
-file has its own lock. A damaged file is renamed to `<n>.bad` and started
-anew. The history can be deleted at any time while NewsCache is stopped;
-after `History off` the files stay unused, so remove the directory to get
-the space back.
+file has its own lock and a record marking the format
+(`NewsCache history 2`). The bucket table takes 512 KB per file, a record
+about 100 bytes, so 10 million entries take about 1 GB.
+
+A damaged file, or one of another format (a development build before #63
+used 256 buckets), is renamed to `<n>.bad` and started anew. The history
+can be deleted at any time while NewsCache is stopped; it is filled again
+as clients read.
+
+The history counts toward `SpoolSize`. Its files never shrink, so
+`newscacheclean` removes them when the history alone takes more than half
+of `SpoolSize`, and after `History off` (they are unused then); it also
+removes `.history/*.bad`.
 
 ## Cleaning the spool: newscacheclean
 
 NewsCache itself doesn't delete articles to make room; `newscacheclean`
 does. It walks the spool, sorts group databases and article files by last
 access, removes outdated article files first and then the least recently
-used entries until the spool is below `SpoolSize` (in KB).
+used entries until the spool is below `SpoolSize` (in KB). The
+message-ID history counts toward `SpoolSize` (see above).
 
 ```sh
 newscacheclean          # clean

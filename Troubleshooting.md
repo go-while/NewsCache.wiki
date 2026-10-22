@@ -102,10 +102,15 @@ the servers' `Read` lists, remove `SpoolDirectory/.active64` or run
   shrink, so remove a group's directory to get the space back (see
   [[Caching and Large Groups]]).
 - **Message-ID history:** it is off unless you add `History on`.
+- **`CachePort`:** it works now, but is ignored when a `ListenTo` line is
+  set. Prefer `ListenTo DEFAULT:port`.
 - **`ListenTo DEFAULT`:** it now listens on IPv6 too. Use
   `ListenTo 0.0.0.0` for IPv4 only.
 - **Pid file:** the systemd and container configs no longer set
   `PidFile`.
+
+Going back to 1.3.21 works, but it drops each group's cached articles the
+first time it uses the group (see [[Caching and Large Groups]]).
 
 After `make install`, restart the daemon: a running daemon keeps using the
 old binary, and `reload` doesn't change that.
@@ -121,7 +126,9 @@ the disk, and that only one NewsCache installation uses the spool. See
 ### The spool grows without limit
 
 Run `newscacheclean` regularly (cron or a systemd timer), and check
-`SpoolSize` (in KB).
+`SpoolSize` (in KB). With `History on`, the history in `.history` counts
+too; `newscacheclean` removes it when it alone takes more than half of
+`SpoolSize`.
 
 ## Further notes in doc/
 

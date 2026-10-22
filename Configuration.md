@@ -80,7 +80,7 @@ configuration.
 | `ConfigVersion 5` | | Syntax version of the file; put it first. |
 | `ServerType standalone\|inetd` | `standalone` | Run as a daemon, or from inetd (`newscache -i`). |
 | `ListenTo address[:port]` | `DEFAULT` | Address to listen on (numeric; host names are not resolved). `DEFAULT` (or `DEFAULT:port`) listens on all IPv6 and IPv4 addresses with one socket (IPv4 only where the host has no IPv6); `0.0.0.0` listens on IPv4 only. IPv6 addresses as `[addr]:port`. The port may be a service name or a number; default `nntp` (119). |
-| `CachePort port` | | Older way to set the port. Use `ListenTo DEFAULT:port` instead. |
+| `CachePort port` | | Older way to set the port: a service name, a number or `#number`. Ignored (with a log line) when the file has a `ListenTo` line, as the shipped `newscache.conf-dist` does; use `ListenTo DEFAULT:port` instead. Before 1.3.22 it didn't work at all. |
 | `Username`, `Groupname` | none | User and group NewsCache switches to after binding the port. Without `Groupname`, the user's primary group. |
 | `Hostname name` | the host's FQDN | Only if NewsCache can't determine the host name (`newscache -f` shows it). |
 | `Admin address` | `notset` | Administrator's e-mail address, shown by `HELP`. |
@@ -90,7 +90,7 @@ configuration.
 | `AuthFailureDelay seconds` | `15` | Wait before answering a failed login, times the number of failed logins in the connection; 0 to 3600. After the third failure the connection is closed. |
 | `Timeouts active descriptions` | `3600 3600` | How long the active list stays valid, in seconds (the second value is for group descriptions, which NewsCache doesn't fetch). |
 | `SpoolDirectory dir` | `/var/cache/newscache` | Where the cache lives. Must be local and writable for `Username`. |
-| `SpoolSize kbytes` | `1048576` | Size `newscacheclean` keeps the spool under. |
+| `SpoolSize kbytes` | `1048576` | Size `newscacheclean` keeps the spool under, the message-ID history included. |
 | `History on\|off` | `off` | Serve message-ID requests from the spool, using a history in `SpoolDirectory/.history`. See [[Caching and Large Groups]]. |
 | `PrefetchFile file` | none | Groups (or wildmat patterns) for `updatenews`. See [[Caching and Large Groups]]. |
 | `LogDirectory dir` | none | Log files, for builds with `--without-syslog`. |
