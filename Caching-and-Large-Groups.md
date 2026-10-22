@@ -1,0 +1,175 @@
+# Caching and Large Groups
+
+## What NewsCache stores
+
+Everything lives under `SpoolDirectory` (default `/var/cache/newscache`):
+
+| Path | Contents |
+|---|---|
+| `.active64` | The active list: every group with its first and last article number, flag and creation time |
+| `.newsgroups` | Group descriptions for `LIST NEWSGROUPS`. NewsCache doesn't fetch them; create the file by hand (see the manual, "Bugs and Misfeatures"). |
+| `a/b/c/.db` | The database of group `a.b.c`: overview records and articles up to about 15 KB |
+| `a/b/c/.art<number>` | Articles bigger than about 15 KB, one file each |
+| `.history/0` … `.history/f` | The message-ID history, only with `History on` |
+
+Articles are stored only when a client reads them, and only for servers
+with `Options cached` (the default). `Options not-cached` passes a
+server's articles through.
+
+## When NewsCache asks the upstream server
+
+| Data | Refreshed after |
+|---|---|
+| The active list (`LIST`) | `Timeouts` (first value, default 3600 s) |
+| A group's numbers (`GROUP`) and overview | the server's `GroupTimeout` (default 600 s) |
+| An article | never: once stored, it is served from the spool |
+
+Within these times, clients get the cached data. A short active-list
+timeout makes new groups appear sooner; a long one makes newsreaders
+start faster.
+
+## Large groups
+
+NewsCache asks the upstream server only for the article numbers a client
+asks for, in steps of 10000 numbers. A client that reads the newest 500
+headers of a group makes NewsCache fetch the overview records of those
+10000 numbers (`LISTGROUP group first-last`, RFC 3977, then `OVER` or
+`XOVER` for the records it doesn't have), not the whole group. Each step
+is compared with the server again only after `GroupTimeout`; within that
+time only newer articles are fetched. Articles the server no longer lists
+are removed from the spool then.
+
+- A group's index in the spool covers at most the newest 10000000 article
+  numbers that clients have read (80 MB). Articles further back are still
+  served, but passed through without being cached.
+- `LISTGROUP` from a client passes the server's list on as it arrives,
+  and takes a range (`LISTGROUP group 100-200`).
+- `LimitGroupSize n` (per server) still exists: clients then see only the
+  newest `n` article numbers of each group. It is no longer needed to make
+  large groups work.
+
+Up to 1.3.21, the first `XOVER` on a group fetched the list of the whole
+group, and the index had 8 bytes for every number from the group's first
+to its last: 57 GB for a binary group with numbers from 60000000000 to
+67486767815. A group database never shrinks; to get the space of such an
+old `.db` back, remove the group's directory (NewsCache fetches what
+clients ask for again).
+
+### 64-bit article numbers
+
+Article numbers are 64-bit, so groups above 2^31 and 2^32 (big binary
+providers are above 6×10^10) work in every command and in the spool.
+
+- **Active list format:** the active list is the file `.active64` since
+  1.3.22. At the first start, an existing `.active` is converted once
+  (every group keeps its creation time, which `NEWGROUPS` reports) and
+  renamed to `.active.v1`, which can then be deleted.
+- **32-bit systems:** the spool can't index numbers above 4294967295;
+  such articles are passed through without caching.
+
+## Articles by message-ID: the history
+
+By default, every request by message-ID (`ARTICLE <id>` and the like) goes
+to the upstream server, as in earlier versions. With
+
+```
+History on
+```
+
+NewsCache keeps a history of the articles in its spool: for each
+Message-ID, the groups that hold it and the article number there. Then
+`ARTICLE`, `HEAD`, `BODY` and `STAT` with a message-ID, and the message-ID
+forms of `XHDR`, `XPAT` and `HDR`:
+
+- serve the article from the spool when it is there (also in offline mode
+  and with the upstream server down);
+- fetch it by number, and store it, when the spool has only its overview
+  record, so an article crossposted to several groups is fetched once;
+- otherwise go to the upstream server by message-ID.
+
+The client's `Read` list applies as always.
+
+The history is filled when overview records and articles are stored, and
+when an article is read from the spool, so a spool of an older version
+gets its entries as clients read it. Entries go when NewsCache drops the
+article, and `newscacheclean` removes the entries of groups whose database
+it removed. Every lookup checks that the record at that number still has
+that Message-ID, so a stale entry can't serve a wrong article.
+
+The layout follows go-pugleaf's history (INN's works similarly): 16 files
+`.history/0` to `.history/f`. The MD5 hash of the Message-ID in hex picks
+the file (first digit) and one of its 256 buckets (next two digits). A
+record holds the Message-ID and its locations, `group:number,...`. Each
+file has its own lock. A damaged file is renamed to `<n>.bad` and started
+anew. The history can be deleted at any time while NewsCache is stopped;
+after `History off` the files stay unused, so remove the directory to get
+the space back.
+
+## Cleaning the spool: newscacheclean
+
+NewsCache itself doesn't delete articles to make room; `newscacheclean`
+does. It walks the spool, sorts group databases and article files by last
+access, removes outdated article files first and then the least recently
+used entries until the spool is below `SpoolSize` (in KB).
+
+```sh
+newscacheclean          # clean
+newscacheclean -s       # statistics
+newscacheclean -t -p    # try only, and print the purge table
+```
+
+Run it regularly: daily from cron, or with a systemd timer (the Debian
+package has `newscacheclean.timer`; FEDORA.md shows one). In a container:
+`docker exec newscache newscacheclean`.
+
+## Damaged spool files
+
+NewsCache checks the offsets and sizes in a group's `.db` and in
+`.active64` before it uses them. A damaged file is moved to `name.bad`
+(one error line in the log), a new one is started and filled from the
+upstream server again, and the command that ran into it is retried.
+`newscacheclean` goes on with the other groups and removes the `.bad`
+files. See
+[doc/newscache-corrupt-db-files.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-corrupt-db-files.txt).
+
+## Prefetching: updatenews
+
+`updatenews` sends postings that are still queued, refreshes the active
+list if needed, and prefetches the groups in the `PrefetchFile`. Run it
+from cron.
+
+| Option | Effect |
+|---|---|
+| `-a` | Refresh the active list now |
+| `-o` | Prefetch only the overview (of the newest 10000000 numbers of each group) |
+| `-g` | Prefetch the articles too (same range) |
+| `-w n` | Use `n` workers, one group each |
+| `-l` | Lock each group while prefetching it (faster, but clients wait) |
+
+The prefetch file has one entry per line:
+
+```
+# all of de.*, but not the binaries
+de.*
+!de.alt.binaries.*
+comp.lang.[cg]o
+at.test
+```
+
+- A group name prefetches that group.
+- A wildmat pattern (`*`, `?`, `[...]`) prefetches every matching group of
+  the active list, in alphabetical order.
+- `!pattern` (or `!group`) leaves the matching groups out, wherever they
+  come from in the file.
+- Empty lines and lines starting with `#` are skipped; each group is
+  prefetched once.
+
+## Offline reading
+
+| Server option | Behaviour |
+|---|---|
+| `Options offline` | NewsCache never contacts the server; clients get only what `updatenews` fetched. |
+| `Options semioffline` | NewsCache contacts the server when needed, except for the group list; fetch that with `updatenews -a`. |
+
+Postings made while offline are queued and sent by the next `updatenews`
+run. See the manual, section "Offline Mode".

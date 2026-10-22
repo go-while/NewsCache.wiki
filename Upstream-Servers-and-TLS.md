@@ -1,0 +1,152 @@
+# Upstream Servers and TLS
+
+NewsCache reads articles from one or more upstream news servers, listed in
+`NewsServerList`. Clients see one merged list of groups and configure only
+NewsCache. The per-server options are listed on [[Configuration]].
+
+## One server
+
+```
+NewsServerList {
+  Server news.example.net 563 {
+    Read *
+    PostTo *
+    GroupTimeout 300
+    Options ssl
+  }
+}
+```
+
+The `Server` line takes the host name (or address) and the port, as a
+number or a service name (`nntp`, `nntps`).
+
+## Several servers
+
+Each group is read from the server whose `Read` list matches it **most
+specifically**, whatever the order of the entries; postings go to the
+server whose `PostTo` list matches.
+
+```
+NewsServerList {
+  Server news.blueworldhosting.com 563 {
+    Read *
+    PostTo *
+    GroupTimeout 300
+    Options ssl
+  }
+  # eternal-september.* matches more specifically than *
+  Server news.eternal-september.org 563 {
+    Read eternal-september.*
+    PostTo eternal-september.*
+    GroupTimeout 300
+    User joe
+    Password secret
+    Options ssl
+  }
+  # a local news server, passed through without caching
+  Server news.internal.example 119 {
+    Read local.*
+    PostTo local.*
+    Options not-cached
+  }
+  # groups nobody should get
+  NoServer {
+    Read alt.binaries.*
+    PostTo alt.binaries.*
+  }
+}
+```
+
+- The `Read` list of a server is also sent to it as `LIST ACTIVE`
+  patterns, so narrow lists save bandwidth.
+- A posting to groups of several servers is sent to each of them;
+  NewsCache then makes sure it has a Message-ID.
+- After changing the servers or their `Read` lists, remove the active
+  database (`SpoolDirectory/.active64`) or run `updatenews -a`, so the
+  group list is fetched again.
+- Local newsgroups: run a small news server with only the local groups and
+  add it as another `Server` (see the manual,
+  [section "Local Newsgroups"](https://github.com/go-while/NewsCache/blob/main/doc/NewsCache.texi)).
+
+## Logging in to the upstream server
+
+`User` and `Password` send `AUTHINFO USER` / `AUTHINFO PASS` to the server.
+`newscache -p` and `xdebug dump configuration` don't show the password;
+they print `# Password set, not shown` instead. Keep the configuration
+file readable only for root and the news group:
+
+```sh
+chown root:news /etc/newscache.conf
+chmod 0640 /etc/newscache.conf
+```
+
+## TLS
+
+NewsCache uses GnuTLS (build with `--with-gnutls`, the default when it is
+found). A build without GnuTLS doesn't connect to servers with `ssl` or
+`starttls` at all (it logs "built without GnuTLS") rather than falling
+back to plain text.
+
+| Option | Connection |
+|---|---|
+| `Options ssl` | TLS from the start, usually port 563 (`nntps`) |
+| `Options starttls` | Plain connection, then `STARTTLS`, usually port 119. If the server refuses STARTTLS or the handshake fails, NewsCache gives up the connection; it never continues in plain text. |
+
+### Certificate verification
+
+With `ssl` or `starttls`, the server's certificate must:
+
+- chain to a trusted CA: the system trust store, or the CA certificates in
+  `TLSCAFile` (a PEM file) for servers with a private CA;
+- be valid now (not expired);
+- match the host name or IP address in the `Server` line.
+
+The host name is also sent as SNI (not when it is an IP address). If the
+check fails, the connection fails and the log says why: a line
+`TLS handshake with <host> failed: <reason>`, and for certificate errors a
+line starting with `TLS:` that gives GnuTLS's explanation (untrusted,
+expired, wrong name, ...).
+
+`Options noverify` skips the check: the connection is still encrypted, but
+anybody in the middle can pretend to be the server. NewsCache logs a
+warning for every such connection. Use it only for a server with a
+self-signed certificate, and prefer `TLSCAFile`.
+
+To see a server's certificate and its dates:
+
+```sh
+openssl s_client -connect news.example.net:563 -servername news.example.net </dev/null |
+    openssl x509 -noout -subject -issuer -dates
+```
+
+### Example: private CA
+
+```
+  Server news.internal.example 563 {
+    Read *
+    PostTo *
+    TLSCAFile /etc/ssl/internal-ca.pem
+    Options ssl
+  }
+```
+
+## TLS for clients
+
+NewsCache itself speaks plain NNTP to its clients. To offer NNTPS to
+newsreaders, put a TLS proxy in front of it (stunnel, haproxy and the
+like); see
+[doc/newscache-stunnel-ssl.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-stunnel-ssl.txt).
+Note that NewsCache then sees the proxy's address, so the `AccessList`
+must allow it.
+
+## Connection behaviour
+
+| Option | Meaning |
+|---|---|
+| `ConnectTimeout seconds` | Give up connecting after this long. |
+| `ConnectBackoff seconds` | After a failed connect, don't try this server again for this long. |
+| `Retries n` | Reconnect this often when the server closes the connection (default 3). |
+| `BindFrom address` | Local address for the connection (numeric). |
+| `Commands not-over`, `not-listgroup` | Don't use `OVER`/`XOVER` or `LISTGROUP` with servers that handle them badly. |
+
+Upstream servers must have an overview database (`OVER` or `XOVER`).

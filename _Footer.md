@@ -1,0 +1,1 @@
+NewsCache is free software under the GNU General Public License, version 2 or (at your option) any later version — see [COPYING](https://github.com/go-while/NewsCache/blob/main/COPYING). © 1996–1998 Thomas Gschwind, © 2001–2004 Herbert Straub, © 2008–2024 Christof Meerwald.
