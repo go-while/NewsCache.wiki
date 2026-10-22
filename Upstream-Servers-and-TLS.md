@@ -70,7 +70,14 @@ NewsServerList {
 
 ## Logging in to the upstream server
 
-`User` and `Password` send `AUTHINFO USER` / `AUTHINFO PASS` to the server.
+`User` and `Password` send `AUTHINFO USER` / `AUTHINFO PASS` to the server
+when NewsCache connects, and again when the server asks for the login in
+the middle of a session (`480`, a login that timed out); then the command
+is sent once more. The log shows `AUTHINFO` to the server without its
+arguments. Up to 1.3.21 the password was logged at level info (in
+syslog's news facility, which Debian's rsyslog also writes to
+`/var/log/syslog`, or in `newscache.log`): check old logs, and change the
+password if others could read them.
 `newscache -p` and `xdebug dump configuration` don't show the password;
 they print `# Password set, not shown` instead. Keep the configuration
 file readable only for root and the news group:

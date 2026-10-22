@@ -44,6 +44,8 @@ frontends lag behind), only the cached articles above it are dropped.
 - A group's index in the spool covers at most the newest 10000000 article
   numbers that clients have read (80 MB). Articles further back are still
   served, but passed through without being cached.
+- Some providers return at most so many overview records per `OVER`,
+  whatever the range; NewsCache asks again after the last record it got.
 - `LISTGROUP` from a client passes the server's list on as it arrives,
   and takes a range (`LISTGROUP group 100-200`).
 - `LimitGroupSize n` (per server) still exists: clients then see only the

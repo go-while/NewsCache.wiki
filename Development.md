@@ -17,13 +17,21 @@ make check
 `make check` runs:
 
 - **C++ unit tests:** `cArticle`, `cNSError`, `cOverviewFmt`,
-  `cNewsgroupFilter`, `cActiveDB` and `cHistory` in `NServer-0.9.1/checks/`,
+  `cNewsgroupFilter`, `cActiveDB`, `cHistory`, `cChunk` and `cCorruptDB` in
+  `NServer-0.9.1/checks/`,
   and `cConfig` in `src/`;
 - **end-to-end tests** in `tests/e2e/`, written in Go. They start the
   built `newscache` against a fake upstream server from
   [nntp-testkit](https://github.com/go-while/nntp-testkit) and talk NNTP to
   it, so they need no network (except to download the Go modules once).
   They need Go 1.26 or later; with an older Go or none they are skipped.
+  `tests/e2e/upstream_test.go` makes the fake upstream behave like real
+  servers that don't follow RFC 3977 to the letter (old `LISTGROUP`, only
+  `OVER` or `XOVER`, `420` for empty ranges, last numbers that go down,
+  capped `OVER` replies, logins that time out, connection limits). When a
+  NewsCache change depends on an upstream behaviour the fake server can't
+  produce, add it to nntp-testkit first, tag a release, and bump
+  `tests/e2e/go.mod`.
 
 Run the e2e tests by hand, for example with the race detector or a single
 test:
