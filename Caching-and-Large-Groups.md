@@ -56,8 +56,9 @@ Up to 1.3.21, the first `XOVER` on a group fetched the list of the whole
 group, and the index had 8 bytes for every number from the group's first
 to its last: 57 GB for a binary group with numbers from 60000000000 to
 67486767815. A group database never shrinks; to get the space of such an
-old `.db` back, remove the group's directory (NewsCache fetches what
-clients ask for again).
+old `.db` back, remove the group's `.db` and `.art*` files (not its
+subdirectories, which hold other groups); NewsCache fetches what clients
+ask for again.
 
 Going back to 1.3.21 or older: they open the new spools, but drop a
 group's cached articles the first time they use it (its index now starts

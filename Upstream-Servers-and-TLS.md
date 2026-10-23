@@ -64,6 +64,18 @@ NewsServerList {
 - After changing the servers or their `Read` lists, remove the active
   database (`SpoolDirectory/.active64`) or run `updatenews -a`, so the
   group list is fetched again.
+- When a group moves to another server (its `Read` list changes), also
+  remove that group's cached files: `.db` and `.art*` in its spool
+  directory (`de.comp.os` → `SpoolDirectory/de/comp/os/`; leave the
+  subdirectories, they belong to other groups), best with NewsCache
+  stopped. The spool doesn't record which server a group came from: if
+  the new server's article numbers overlap the old server's, NewsCache
+  would serve the old server's cached articles under the new numbers
+  ([manual, FAQ](https://github.com/go-while/NewsCache/blob/main/doc/NewsCache.texi)).
+- The `Xref` header of articles and of overview records keeps only the
+  groups of the server the article came from: the other entries hold
+  another server's numbers, and newsreaders use `Xref` to mark crossposts
+  read.
 - Local newsgroups: run a small news server with only the local groups and
   add it as another `Server` (see the manual,
   [section "Local Newsgroups"](https://github.com/go-while/NewsCache/blob/main/doc/NewsCache.texi)).

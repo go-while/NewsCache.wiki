@@ -28,7 +28,13 @@ make check
   `tests/e2e/upstream_test.go` makes the fake upstream behave like real
   servers that don't follow RFC 3977 to the letter (old `LISTGROUP`, only
   `OVER` or `XOVER`, `420` for empty ranges, last numbers that go down,
-  capped `OVER` replies, logins that time out, connection limits). When a
+  capped `OVER` replies, logins that time out, connection limits).
+  `tests/e2e/upstreams_test.go` adds a generated group of 10^7 articles,
+  overview records whose Message-ID isn't the article's, and two servers
+  that number the same group differently; `tests/e2e/spoolfull_test.go`
+  runs NewsCache with few file descriptors (`ulimit -n`), with writes
+  that fail (`ulimit -f`) and on a spool that fills up (a small tmpfs in
+  a user namespace, skipped where the system doesn't allow one). When a
   NewsCache change depends on an upstream behaviour the fake server can't
   produce, add it to nntp-testkit first, tag a release, and bump
   `tests/e2e/go.mod`.

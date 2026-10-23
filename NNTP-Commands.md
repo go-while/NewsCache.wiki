@@ -50,7 +50,7 @@ trailing characters or one that doesn't fit gets `501`.
 | `NEXT`, `LAST` | `223` | `421`/`422` at the end or start of the group |
 | `OVER [range]`, `XOVER [range]` | `224` | Overview records |
 | `HDR field [range\|<id>]` | `225` | See below |
-| `XHDR header [range\|<id>]` | `221` | `n value` lines, or `<id> value`; `(none)` for a missing header |
+| `XHDR header [range\|<id>]` | `221` | `n value` lines, or `<id> value`; `(none)` for a missing header (`Lines` without the header: the number of body lines, as in the overview) |
 | `XPAT header range\|<id> pattern...` | `221` | The `XHDR` lines whose value matches the wildmat pattern (several pattern words are joined with spaces) |
 | `POST` | `340`, then `240` | `441` invalid article or a group not in `PostTo`; `440` posting not allowed |
 
