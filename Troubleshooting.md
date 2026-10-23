@@ -123,6 +123,17 @@ to `name.bad`, logged once, and rebuilt from the upstream server;
 the disk, and that only one NewsCache installation uses the spool. See
 [doc/newscache-corrupt-db-files.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-corrupt-db-files.txt).
 
+### The spool's disk is full
+
+NewsCache keeps answering: articles and overview records it can't store
+are passed on from the upstream server, and the log says what couldn't be
+stored ("cannot store article ...", "cannot grow the file"). Nothing is
+left half written; an article file that couldn't be written completely
+is removed. Up to 1.3.21 a full spool crashed sessions (SIGBUS) and could
+leave articles cut off. Free space with `newscacheclean`, and keep
+`SpoolSize` well below the file system's size. The databases take the
+disk space of their full size (the history's 16 files about 8 MB).
+
 ### The spool grows without limit
 
 Run `newscacheclean` regularly (cron or a systemd timer), and check
