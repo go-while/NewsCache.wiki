@@ -8,7 +8,11 @@ case-sensitive.
 The complete reference is
 [newscache.conf(5)](https://github.com/go-while/NewsCache/blob/main/man/newscache.conf.5.in);
 [etc/newscache.conf-dist](https://github.com/go-while/NewsCache/blob/main/etc/newscache.conf-dist)
-is an annotated sample (installed as `newscache.conf-dist`).
+is an annotated sample (installed as `newscache.conf-dist`). It also works as
+it is: copied to `/etc/newscache.conf`, it reads from
+`news.blueworldhosting.com` over TLS and lets no client in until you add one.
+Packages can install it that way. Its commented-out Server entries show
+`news-fra.pugleaf.net` and `archive.usenet.blueworldhosting.com`.
 
 ## A minimal configuration
 
@@ -118,7 +122,9 @@ NewsServerList {
 
 Each group is read from the server whose `Read` list matches it most
 specifically, and a posting goes to the server whose `PostTo` list
-matches its groups. `NoServer` names groups that come from no server.
+matches its groups. If several entries match a group equally (two with
+`Read *`), the first one is used. `NoServer` names groups that come from no
+server.
 
 Per-server options:
 
