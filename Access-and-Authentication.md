@@ -33,7 +33,9 @@ AccessList {
   `Default` entry the file doesn't load.
 - `Client` takes:
   - an IPv4 or IPv6 address with a prefix length (`192.0.2.0/24`,
-    `2001:db8::/32`) or a netmask (`192.168.0.0/255.255.0.0`);
+    `2001:db8::/32`) or a netmask (`192.168.0.0/255.255.0.0`). An empty
+    prefix length (`192.0.2.0/`), one above 32 (IPv4) or 128 (IPv6), and
+    a netmask with gaps (`255.0.255.0`) are configuration errors;
   - a plain address, which means exactly that host (`Client 10.1.2.3`);
   - a host name (exact match, `news.example.org`) or a domain suffix
     starting with a dot (`.example.org`), matched against the client's
@@ -50,7 +52,7 @@ connected client gets with `xdebug dump authorization` (needs `debug`).
 | Setting | Meaning |
 |---|---|
 | `allow read post debug authentication none` | `read`: reading commands; `post`: `POST`; `debug`: the `XDEBUG` command (it shows the configuration, without upstream passwords); `authentication`: only `AUTHINFO` until the client logs in; `none`: nothing. |
-| `List groups` | Groups shown by `LIST`, `NEWGROUPS` and the like. |
+| `List groups` | Groups shown by `LIST`, `LIST NEWSGROUPS`, `NEWGROUPS` and the like; a wildmat in the command only narrows this list. |
 | `Read groups` | Groups the client may select and read. |
 | `PostTo groups` | Groups the client may post to. |
 
@@ -62,7 +64,9 @@ match wins.
 forms of `ARTICLE`, `HEAD`, `BODY`, `STAT`, `HDR`, `XHDR` and `XPAT` (an
 article fetched by message-ID must be in at least one group the client may
 read, judged by its `Newsgroups` header). A post is refused if any of its
-groups is not in `PostTo`.
+groups is not in `PostTo`. The names in the `Newsgroups` header are
+separated by commas, with optional blanks or tabs around them; a name with
+white space in it is refused with `441 invalid Newsgroups header`.
 
 ## Logins
 
@@ -75,7 +79,7 @@ groups is not in `PostTo`.
 | `file:/path` | Users from a password file (below). |
 | `unix[:list:read:postto:allow]` | Local accounts (`getpwnam`/`getspnam`); see the limits below. |
 | `pam[:list:read:postto:allow]` | PAM (build with `--with-pam`); service `newscache`, or the one set with `PAMServicename`. |
-| `pam+file:/path` | Password checked by PAM, extra rights from a file. |
+| `pam+file:/path` | Password checked by PAM, extra rights from a file (below). |
 
 A login **adds** rights to those of the entry. That gives two patterns:
 
@@ -92,9 +96,11 @@ gives the rights.
   }
 ```
 
-Until it logs in, such a client can do little more than log in
-(`AUTHINFO`, `HELP`, `QUIT`); reading and posting commands get
-`480 Authentication required`.
+Until it logs in, such a client gets answers only to `CAPABILITIES`,
+`MODE READER`, `AUTHINFO`, `HELP` and `QUIT`; reading and posting
+commands get `480 Authentication required`. The greeting is `201`
+(posting prohibited), and `CAPABILITIES` lists `AUTHINFO USER` but not
+`READER`, `HDR`, `OVER`, `LIST` or `POST`.
 
 **Login optional:** `allow read post` together with `Authentication
 file:...` lets everybody read and post without logging in; a login only
@@ -118,7 +124,11 @@ user:hash:list:read:postto:allow
   remove that one right.
 - The hash is a crypt(3) hash: `openssl passwd -6` (SHA-512) or
   `openssl passwd -1` (MD5); `htpasswd` hashes work too. Plain-text
-  passwords only with `--enable-plainpass`.
+  passwords only with `--enable-plainpass`; even then a hash is checked
+  as a hash, and a locked field (`*`, `!...`) or an empty one never
+  matches. A stored hash that crypt(3) can't use refuses the login and
+  logs an error.
+- Lines may be of any length.
 
 Example:
 
@@ -134,6 +144,23 @@ NewsCache reads the file at login, **after** it has switched to its
 chown root:news /etc/newscache.users
 chmod 0640 /etc/newscache.users
 ```
+
+### pam+file
+
+The file has the fields `name:list:read:postto:allow`, like the user file
+but without the password. `name` is a user, `@group` (a group the user is
+a member of) or `*` (every user):
+
+```
+hugo:at.test:at.test:at.test:post
+@mygroup:de.*:de.*:de.*:post
+*:us.*:us.*::
+```
+
+After PAM has accepted the password, the rights of every line that
+applies are added: the line `*`, the lines of the user's groups, and the
+user's own line. A user without a line of their own gets the rights of
+`*` and of their groups. If no line applies, the login is refused.
 
 ### unix and PAM: local accounts don't work
 
@@ -154,26 +181,48 @@ NewsCache as root to get around this is not recommended.
 ### Failed logins
 
 After a failed `AUTHINFO PASS`, NewsCache waits `AuthFailureDelay` seconds
-(default 15) times the number of failed logins in the connection, and
-closes the connection after the third failure.
+(default 15) times the number of failed logins in the connection, then
+answers `481`. After the third failure it answers `400 ... service
+discontinued` and closes the connection, whatever the `LogStyle`.
 
-## Reply codes: 480 or 502
+The log names the account of a successful login ("authenticated as
+<user>", level notice). Passwords are not logged, and the client's
+password is cleared from memory right after the check.
+
+## Reply codes
+
+These follow RFC 3977 and RFC 4643 (AUTHINFO).
 
 | Situation | Reply |
 |---|---|
-| No matching entry, or `allow none` | `502` at connect, then the connection is closed |
+| No matching entry, or `allow none` | `502 You have no permission to talk` at connect, then the connection is closed |
+| Greeting and `MODE READER` | `200` if the client may post at that moment; otherwise `201 ... posting prohibited` (read-only entries, entries that allow only the login, and before a login that is required or would add the post right) |
 | A command the entry doesn't allow, and a login could allow it | `480 Authentication required` |
 | A group or article the client may not read, and a login could help | `480` |
 | The same, but the client is logged in or its entry has no `Authentication` | `502 access denied` |
-| `POST` to a group not in `PostTo`, logged in or no login possible | `441` |
-| Unknown command | `500 What?` |
+| A command the entry doesn't allow, and no login could allow it | `500 What?`, as for an unknown command |
+| `POST`: a group not in `PostTo` | `441` after the article (the only failure reply RFC 3977 allows there); while a login could add the group, the text says "authentication required" |
+| `AUTHINFO USER name` | `381` |
+| `AUTHINFO PASS` with the right password | `281` |
+| A failed login: wrong password, unknown user, a stored hash that can't be checked, a refusal by PAM, a name or password over 511 characters | `481` |
+| `AUTHINFO PASS` without `AUTHINFO USER` before it | `482` |
+| `AUTHINFO` after a successful login, or where the entry has `Authentication none` | `502` |
+| `AUTHINFO` with wrong syntax or an unknown subcommand | `501` |
 
 Newsreaders offer a login only after a `480`, so entries that allow a
-login use 480 until the client has logged in.
+login use 480 until the client has logged in. `MODE READER` and
+`CAPABILITIES` are answered before the login too.
+
+Up to 1.3.22 a failed login got `502`, the greeting always said `200`,
+`MODE READER` answered `200` or, before the login, `480`, and `POST`
+could answer `480`, `440` or `449` after the article. A script that looks for `502` after a failed login must look
+for `481` now.
 
 `CAPABILITIES` shows what the client may do at that moment: `READER`,
-`HDR`, `OVER` and `LIST ...` only with the read right, `POST` only with the
-post right, `AUTHINFO USER` only before a login.
+`HDR`, `OVER` and `LIST ...` only with the read right and not before a
+required login, `POST` only with the post right, `AUTHINFO USER` only
+before a login (and only where the entry has an `Authentication`).
+
 
 ## See also
 
