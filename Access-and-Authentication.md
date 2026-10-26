@@ -51,7 +51,7 @@ connected client gets with `xdebug dump authorization` (needs `debug`).
 
 | Setting | Meaning |
 |---|---|
-| `allow read post debug authentication none` | `read`: reading commands; `post`: `POST`; `debug`: the `XDEBUG` command (it shows the configuration, without upstream passwords); `authentication`: only `AUTHINFO` until the client logs in; `none`: nothing. |
+| `allow read post debug authentication none` | `read`: reading commands; `post`: `POST`; `debug`: the `XDEBUG` command (it shows the configuration, without upstream passwords); `authentication`: lets a client whose entry allows nothing else stay connected so that it can log in (it gives no right by itself and doesn't make the login required); `none`: nothing. An entry that allows nothing gets `502` at connect. |
 | `List groups` | Groups shown by `LIST`, `LIST NEWSGROUPS`, `NEWGROUPS` and the like; a wildmat in the command only narrows this list. |
 | `Read groups` | Groups the client may select and read. |
 | `PostTo groups` | Groups the client may post to. |
@@ -77,14 +77,21 @@ white space in it is refused with `441 invalid Newsgroups header`.
 |---|---|
 | `none` | No login. |
 | `file:/path` | Users from a password file (below). |
-| `unix[:list:read:postto:allow]` | Local accounts (`getpwnam`/`getspnam`); see the limits below. |
+| `unix[:list:read:postto:allow]` | Local accounts (`getpwnam`/`getspnam`); see the limits below. Without fields, the login is required. |
 | `pam[:list:read:postto:allow]` | PAM (build with `--with-pam`); service `newscache`, or the one set with `PAMServicename`. |
 | `pam+file:/path` | Password checked by PAM, extra rights from a file (below). |
 
-A login **adds** rights to those of the entry. That gives two patterns:
+A login **adds** rights to those of the entry.
 
-**Login required:** the entry allows only the login, and the user file
-gives the rights.
+Only `Authentication unix` without fields makes the login **required**:
+until then every command but `CAPABILITIES`, `MODE READER`, `AUTHINFO`,
+`HELP` and `QUIT` gets `480`, whatever the entry allows. With `file:`,
+`pam` (also without fields), `pam+file` and `unix` with fields the login
+is **optional**: the client has the rights of its entry from the start,
+and a login adds those of the user. That gives two patterns:
+
+**Only users who log in:** the entry allows only the login, and the user
+file gives the rights.
 
 ```
   Default {
@@ -96,11 +103,13 @@ gives the rights.
   }
 ```
 
-Until it logs in, such a client gets answers only to `CAPABILITIES`,
-`MODE READER`, `AUTHINFO`, `HELP` and `QUIT`; reading and posting
-commands get `480 Authentication required`. The greeting is `201`
+The login is optional here too, but the entry gives no rights, so nobody
+reads or posts without one: until the login, the commands that need a
+right get `480 Authentication required`. Commands that need none, such
+as `DATE`, `HELP` and `CAPABILITIES`, work. The greeting is `201`
 (posting prohibited), and `CAPABILITIES` lists `AUTHINFO USER` but not
 `READER`, `HDR`, `OVER`, `LIST` or `POST`.
+
 
 **Login optional:** `allow read post` together with `Authentication
 file:...` lets everybody read and post without logging in; a login only
@@ -200,7 +209,8 @@ These follow RFC 3977 and RFC 4643 (AUTHINFO).
 | A command the entry doesn't allow, and a login could allow it | `480 Authentication required` |
 | A group or article the client may not read, and a login could help | `480` |
 | The same, but the client is logged in or its entry has no `Authentication` | `502 access denied` |
-| A command the entry doesn't allow, and no login could allow it | `500 What?`, as for an unknown command |
+| A command the entry doesn't allow, and no login could allow it (`Authentication none`, or after the login) | `500 What?`, as for an unknown command; also `POST` without the post right. RFC 3977 asks for `502` here, and `440` for `POST` |
+
 | `POST`: a group not in `PostTo` | `441` after the article (the only failure reply RFC 3977 allows there); while a login could add the group, the text says "authentication required" |
 | `AUTHINFO USER name` | `381` |
 | `AUTHINFO PASS` with the right password | `281` |
