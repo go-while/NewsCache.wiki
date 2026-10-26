@@ -5,11 +5,18 @@
 | Build | Log |
 |---|---|
 | default (syslog) | syslog, facility `news`: `journalctl -u newscache`, or the file your syslog writes `news.*` to |
-| `--without-syslog` | `LogDirectory/newscache.log` (and `newscache_newscacheclean.log` for `newscacheclean`) |
+| `--without-syslog` | `LogDirectory/newscache.log` (and `newscache_newscacheclean.log`, `newscache_updatenews.log`) |
 | container image | the container's output: `docker logs newscache` |
 
 `--enable-debug` adds much more detail. `newscache -o` shows how a binary
 was built.
+
+With `--without-syslog`, the log file must be a regular file with one
+link. A symbolic or hard link is refused with an error on stderr (a link
+to the program's own stderr, such as `/dev/stderr`, is fine). The daemon
+started without `-n` or `-d` points its standard input, output and error
+at `/dev/null`, so such messages are lost then; start it with `-n` to see
+them. Errors in `Username` or `Groupname` go to the log.
 
 ## Checking the configuration
 
@@ -20,6 +27,11 @@ newscache -c /etc/newscache.conf -p
 prints the configuration as NewsCache parsed it, or the line of the first
 error. Upstream passwords are shown as `# Password set, not shown`, so the
 output can be pasted into a bug report.
+
+A numeric option that isn't a plain number in its range (`ClientTimeout
+20m`, `Retries -1`) and an `AccessList` prefix length that is empty, too
+large or a netmask with gaps are errors: the program doesn't start, and
+a running daemon keeps its old configuration at a reload.
 
 A client with the `debug` right can check its own view:
 
@@ -56,7 +68,8 @@ See [[Access and Authentication]].
 The client's entry allows the command only after a login. If logins should
 be optional, give the entry its own rights (`allow read post`); if they
 are wanted, check the user file. `502 access denied` after a login means
-the login worked but doesn't grant that group or right.
+the login worked but doesn't grant that group or right. A failed login
+gets `481`.
 
 ### Logins always fail
 
@@ -93,7 +106,35 @@ The active list is cached for the first `Timeouts` value. After changing
 the servers' `Read` lists, remove `SpoolDirectory/.active64` or run
 `updatenews -a`.
 
+### Upgrading from 1.3.22
+
+These changes are on `main` and will be in the next release (see the
+`Unreleased` section of
+[NEWS](https://github.com/go-while/NewsCache/blob/main/NEWS)):
+
+- **Reply codes:** a failed login answers `481` instead of `502`. The
+  greeting and `MODE READER` answer `201` instead of `200` when the client
+  may not post at that moment. Upstream failures and internal faults
+  answer `403` instead of `503`. After a `POST`ed article only `240` or
+  `441` come. See [[NNTP Commands]] and [[Access and Authentication]].
+- **Configuration:** numeric options must be plain numbers in their range,
+  the last line counts even without a newline, and bad prefix lengths in
+  the `AccessList` are errors. Check the file with `newscache -p` before
+  restarting.
+- **`NiceClean`:** `newscacheclean` now uses it (default 3) instead of
+  `NiceServer`.
+- **New limits:** `ReadTimeout` (300 s per read or write on an upstream
+  connection), `MaxArticleSize` and `MaxPostSize` (1 MiB each). Raise
+  them if you need larger articles.
+- **Log and pid file:** only a regular file with one link is written. A
+  link there is refused (the log) or left alone with a warning (the pid
+  file).
+- **`LIST ACTIVE` with a wildmat** and **`LIST NEWSGROUPS`** show only the
+  groups of the client's `List`.
+- **`updatenews -w`** is accepted and ignored.
+
 ### Upgrading from 1.3.21 or older
+
 
 - **Active list:** at the first start NewsCache converts `.active` to
   `.active64` and renames the old file to `.active.v1` (the log says so).

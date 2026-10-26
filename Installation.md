@@ -39,7 +39,8 @@ make check          # optional
 sudo make install
 ```
 
-From a git checkout, run `./autogen` first (it runs autoreconf):
+From a git checkout, run `./autogen` first. It runs autoreconf and stops
+with an error if autoconf, automake or libtool is missing:
 
 ```sh
 git clone https://github.com/go-while/NewsCache.git
@@ -80,9 +81,12 @@ below.
 ## User and directories
 
 NewsCache starts as root (to bind port 119), then switches to `Username`
-and `Groupname` from the configuration, usually `news`. The spool and, for
-builds with `--without-syslog`, the log directory must belong to that user.
-The spool must be on a local file system (NewsCache uses file locks).
+and `Groupname` from the configuration, usually `news`. Without `Username`
+it keeps running as root and logs a warning. The spool must belong to that
+user and be on a local file system (NewsCache uses file locks). For builds
+with `--without-syslog`, the programs open their log file before they
+switch, so the log directory needn't be writable for that user when they
+start as root.
 
 ```sh
 # Fedora / systemd-sysusers; on Debian the user news already exists
@@ -116,7 +120,9 @@ Restart=on-failure
 WantedBy=multi-user.target
 ```
 
-`-n` keeps the daemon in the foreground. `systemctl reload newscache`
+`-n` keeps the daemon in the foreground. `systemctl stop` sends SIGTERM:
+the daemon passes it on to its sessions, which answer their clients
+`400 ... service discontinued` and end at once. `systemctl reload newscache`
 re-reads the configuration (SIGHUP); if the new file has an error, the
 daemon logs it and keeps the old one. After installing a new binary, use
 `systemctl restart`. Under systemd no `PidFile` is needed.
@@ -140,7 +146,8 @@ called `stdin`, so the access list needs a `Client stdin` entry.
 | `-c file` | configuration file |
 | `-i` | inetd mode: serve one client on stdin/stdout |
 | `-n` | no fork: run the daemon in the foreground (systemd, containers) |
-| `-d` | don't detach |
+| `-d` | don't detach (the same as `-n`) |
+
 | `-p` | print the parsed configuration and exit (passwords hidden) |
 | `-o` | print the configure options |
 | `-f` | print the fully qualified host name NewsCache uses |
