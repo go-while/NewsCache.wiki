@@ -149,9 +149,14 @@ called `stdin`, so the access list needs a `Client stdin` entry.
 | `-d` | don't detach (the same as `-n`) |
 
 | `-p` | print the parsed configuration and exit (passwords hidden) |
-| `-o` | print the configure options |
+| `-o` | print the configure options; like `-p`, it reads the configuration file first and fails if that has an error |
 | `-f` | print the fully qualified host name NewsCache uses |
 | `-v` | print the version |
+| `-h` | print a summary of the options |
+
+The options of `newscacheclean` and `updatenews` are on
+[[Caching and Large Groups]].
+
 
 ## Debian and Ubuntu package
 

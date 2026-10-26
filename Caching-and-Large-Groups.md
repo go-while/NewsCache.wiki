@@ -146,6 +146,14 @@ newscacheclean -s       # statistics
 newscacheclean -t -p    # try only, and print the purge table
 ```
 
+| Option | Effect |
+|---|---|
+| `-c file` | Read this configuration file instead of the built-in one (usually `/etc/newscache.conf`) |
+| `-s` | Show statistics: how many databases, directories and articles were found and removed, and their sizes |
+| `-p` | Print the sorted purge table |
+| `-t` | Try only, remove nothing; with `-p` it shows what would be removed first |
+| `-v`, `-h` | Print the version, or a summary of the options |
+
 Run it regularly: daily from cron, or with a systemd timer (the Debian
 package has `newscacheclean.timer`; FEDORA.md shows one). In a container:
 `docker exec newscache newscacheclean`.
@@ -168,11 +176,19 @@ from cron.
 
 | Option | Effect |
 |---|---|
+| `-c file` | Read this configuration file instead of the built-in one (usually `/etc/newscache.conf`) |
 | `-a` | Refresh the active list now |
-| `-o` | Prefetch only the overview (of the newest 10000000 numbers of each group) |
+| `-o` | Prefetch only the overview (of the newest 10000000 numbers of each group); with `-g` as well, `-g` wins |
 | `-g` | Prefetch the articles too (same range) |
-| `-l`, `--lock-group` | Lock each group while prefetching it (faster, but clients wait); `--lock-groups` works too |
+| `-l`, `--lock-group` | Lock each group while prefetching it with `-g` (faster, but clients wait); `--lock-groups` works too |
 | `-w n` | Accepted for old command lines and ignored (with a log line): groups are prefetched one at a time. Up to 1.3.22 it failed with the usage text and did nothing. |
+| `-v`, `-h` | Print the version, or a summary of the options |
+
+Without any of `-a`, `-g`, `-o` and `-l`, `updatenews` works as with
+`-g`. Once one of them is given, it prefetches groups only with `-g` or
+`-o`: `-a` or `-l` alone only posts the queue and refreshes the active
+list.
+
 
 The prefetch file has one entry per line:
 
