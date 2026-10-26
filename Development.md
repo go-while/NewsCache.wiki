@@ -72,10 +72,16 @@ and CodeQL. 16 checks are required before a pull request can be merged:
 | Fedora 43, 44, 45 (rpm flags) | Fedora's hardened compiler flags, `--with-pam` |
 | Alpine 3.24 (musl), Debian 13 | other libcs and distributions |
 | FreeBSD | in a VM, with clang and libc++ |
-| macOS (build and test) | clang, Homebrew GnuTLS |
-| Checkout (Windows), Checkout (macOS) | the tree checks out on case-insensitive file systems |
+| macOS (build and test) | clang, Homebrew GnuTLS (manual runs only, see below) |
+| Checkout (Windows), Checkout (macOS) | the tree checks out on case-insensitive file systems (macOS: manual runs only) |
 | Container image | builds the image and checks that nobody is let in by default |
 | Analyze (c-cpp), Analyze (actions) | CodeQL |
+
+The two macOS jobs run only when CI is started by hand (Actions, CI,
+"Run workflow", with "Also run the macOS jobs" checked): GitHub's macOS
+runners often wait in the queue until the job times out. On pushes and pull
+requests they are skipped, which counts as passed. They are run when someone
+reports a problem on macOS.
 
 clang/libc++ (FreeBSD, macOS) catches things GCC doesn't, for example
 names that clash with `std::` when a file uses `using namespace std`.
