@@ -17,9 +17,12 @@ make check
 `make check` runs:
 
 - **C++ unit tests:** `cArticle`, `cNSError`, `cOverviewFmt`,
-  `cNewsgroupFilter`, `cActiveDB`, `cHistory`, `cChunk` and `cCorruptDB` in
-  `NServer-0.9.1/checks/`,
-  and `cConfig` in `src/`;
+  `cNewsgroupFilter`, `cNewsgroupList`, `cActiveDB`, `cHistory`, `cChunk`,
+  `cCorruptDB`, `cLogger` and `cUtil` in `NServer-0.9.1/checks/`, and
+  `cConfig` in `src/`. `cCorruptDB` skips its cases that need a file or
+  address space limit where the system doesn't enforce one (GNU/Hurd doesn't
+  enforce `RLIMIT_NOFILE`);
+
 - **end-to-end tests** in `tests/e2e/`, written in Go. They start the
   built `newscache` against a fake upstream server from
   [nntp-testkit](https://github.com/go-while/nntp-testkit) and talk NNTP to

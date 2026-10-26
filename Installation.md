@@ -3,7 +3,8 @@
 NewsCache needs a Unix system (it uses `fork`, signals and user switching).
 It is built with GNU autoconf and automake, and tested in CI on Ubuntu
 (x86_64 and ARM64), Debian 13, Fedora 43/44/45, Alpine (musl), FreeBSD and
-macOS. On Windows, use WSL 2 or the container image.
+macOS. It also builds on Debian GNU/Hurd (not in CI). On Windows, use
+WSL 2 or the container image.
 
 After installing, continue with [[Configuration]]: the shipped
 configurations let **no client** in until you allow one.
@@ -17,12 +18,14 @@ configurations let **no client** in until you allow one.
 | Alpine | `build-base autoconf automake texinfo gnutls-dev linux-pam-dev` |
 | FreeBSD | `autoconf automake gmake texinfo gnutls` (build with `gmake`) |
 | macOS (Homebrew) | `autoconf automake texinfo gnutls` |
+| Debian GNU/Hurd | as for Debian, and install `libcrypt-dev` yourself: `libc0.3-dev` doesn't pull it in, and without it the link fails at `crypt` |
 
 - GnuTLS is optional; it is needed for TLS connections to upstream servers.
 - PAM is optional (`--with-pam`).
 - `texinfo` is required: without `makeinfo`, `make` stops at the manual.
 - Go 1.26 or later is only needed for the end-to-end tests in
-  `make check`; without it they are skipped.
+  `make check`; without it they are skipped (as on the Hurd, which has no
+  Go).
 
 ## Building
 
