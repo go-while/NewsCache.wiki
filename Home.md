@@ -21,31 +21,29 @@ or later.
 
 ## Releases
 
-The current release is **1.3.21** (2026-10-20). Releases, with tarballs
+The current release is **1.3.22** (2026-10-23). Releases, with tarballs
 and checksums: <https://github.com/go-while/NewsCache/releases>.
 
-The next release, 1.3.22, is in preparation on `main`. The main changes
-(the full list is in the `Unreleased` section of
+The next release is in preparation on `main`, mostly bug fixes. The main
+changes (the full list is in the `Unreleased` section of
 [NEWS](https://github.com/go-while/NewsCache/blob/main/NEWS)):
 
-- **Large groups:** NewsCache fetches overview data only for the article
-  numbers a client asks for, in steps of 10000, instead of the whole group.
-  Binary groups with numbers above 6×10^10 work; article numbers are
-  64-bit everywhere. See [[Caching and Large Groups]].
-- **Articles by message-ID from the spool** with the new option
-  `History on` (off by default).
-- **New commands:** `HDR`, `LIST HEADERS`, `XPAT`, `XHDR <message-id>`,
-  `LISTGROUP` with a range; `CAPABILITIES` now shows what the client may
-  actually do. See [[NNTP Commands]].
-- **Security fixes:** read rights were not enforced for `LISTGROUP` and for
-  message-ID requests; several stack buffer overflows; upstream passwords
-  are no longer printed by `newscache -p`.
-- **Robustness:** damaged spool files are moved aside and rebuilt instead
-  of crashing NewsCache.
-- **New options:** `AuthFailureDelay`, `History`; `ListenTo DEFAULT` now
-  listens on IPv6 and IPv4.
-- **Build:** `configure.in` is now `configure.ac`, and the build runs
-  without autotools warnings.
+- **Reply codes per RFC 3977 and RFC 4643:** `481` for a failed login
+  (was `502`), `201` when the client may not post, `403` instead of `503`
+  for upstream failures and internal faults. See [[NNTP Commands]] and
+  [[Access and Authentication]].
+- **New options:** `ReadTimeout`, `MaxArticleSize`, `MaxPostSize`;
+  `NiceClean` is used now, and numeric options are checked. See
+  [[Configuration]].
+- **Security fixes:** `LIST ACTIVE` with a wildmat and `LIST NEWSGROUPS`
+  showed groups outside the client's `List`; the log file and the pid file
+  were written through symbolic links; `newscacheclean` followed symbolic
+  links in the spool; with `starttls`, the upstream password could go out
+  before STARTTLS; a stack overflow with long group patterns.
+- **Robustness:** an upstream server that stops answering no longer
+  hangs sessions; SIGTERM ends idle sessions at once; endless lines and
+  articles from servers and clients are cut off by limits.
+- **Build:** NewsCache builds on Debian GNU/Hurd.
 
 ## Pages
 
