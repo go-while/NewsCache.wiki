@@ -85,8 +85,10 @@ NewsServerList {
 `User` and `Password` send `AUTHINFO USER` / `AUTHINFO PASS` to the server
 when NewsCache connects, and again when the server asks for the login in
 the middle of a session (`480`, a login that timed out); then the command
-is sent once more. The log shows `AUTHINFO` to the server without its
-arguments. Up to 1.3.21 the password was logged at level info (in
+is sent once more. With `Options starttls`, the login always waits for
+STARTTLS, even when the server answers `480` to `MODE READER` before it;
+`MODE READER` is sent again after the login. The log shows `AUTHINFO`
+to the server without its arguments. Up to 1.3.21 the password was logged at level info (in
 syslog's news facility, which Debian's rsyslog also writes to
 `/var/log/syslog`, or in `newscache.log`): check old logs, and change the
 password if others could read them.
@@ -162,10 +164,39 @@ must allow it.
 
 | Option | Meaning |
 |---|---|
-| `ConnectTimeout seconds` | Give up connecting after this long. |
+| `ConnectTimeout seconds` | Give up connecting after this long (default 0: the system's own timeout, often about two minutes). `updatenews` uses it too. |
 | `ConnectBackoff seconds` | After a failed connect, don't try this server again for this long. |
-| `Retries n` | Reconnect this often when the server closes the connection (default 3). |
+| `ReadTimeout seconds` | Give up the connection when the server sends or accepts nothing for this long, on each read and write, not for a whole reply (default 300; 0 waits for ever). Also over TLS. |
+| `Retries n` | Reconnect this often when the server closes the connection or runs into `ReadTimeout` (default 3). |
 | `BindFrom address` | Local address for the connection (numeric). |
 | `Commands not-over`, `not-listgroup` | Don't use `OVER`/`XOVER` or `LISTGROUP` with servers that handle them badly. |
 
 Upstream servers must have an overview database (`OVER` or `XOVER`).
+
+A reply of `400` from the server counts as a closed connection, and the
+command is sent again on a new one. A `503` ("feature not supported" in
+RFC 3977) is an ordinary reply, unless the server has closed the
+connection behind it, as old INN versions do with `503 Timeout` on an idle
+connection. A server that answers `LIST OVERVIEW.FMT` with an error gets
+the standard overview format.
+
+### Limits and failures
+
+- An article from the server may have at most `MaxArticleSize` bytes
+  (global option, default 1048576), and other lines (status lines,
+  overview records, the active list, `LISTGROUP`) at most 16 KiB. More is
+  an error: NewsCache closes the connection to that server and stores
+  nothing.
+- When the server fails while NewsCache fetches something for a client
+  (it can't be reached, it closes the connection in the middle, it runs
+  into `ReadTimeout`, an article is too large), the client gets `403`
+  (`403 upstream failure` for an article by message-ID, `403 internal
+  error` for one by number) and the session goes on. Up to 1.3.22 the
+  reply was `503`, or `423` for an article by number. An article or
+  overview range that the server cut off is not stored as complete.
+- With several servers, a server that can't be reached is skipped for
+  `ARTICLE <message-id>`; the article comes from the next one.
+- `GROUP` for a group the spool doesn't know yet answers `403` when the
+  server can't be reached, not `411`; a group the spool knows is served
+  from it while the server is down.
+

@@ -3,7 +3,13 @@
 The configuration file is `${sysconfdir}/newscache.conf`, usually
 `/etc/newscache.conf`; `-c file` selects another one. `newscache`,
 `newscacheclean` and `updatenews` all read it. Keywords are
-case-sensitive.
+case-sensitive. The last line counts even without a newline at its end.
+
+Numeric options take a plain decimal number within a range (listed in
+[newscache.conf(5)](https://github.com/go-while/NewsCache/blob/main/man/newscache.conf.5.in)
+and in the tables below). Anything else, such as `ClientTimeout 20m` or
+`MaxConnections ten`, is a configuration error with the file and line,
+and the program doesn't start.
 
 The complete reference is
 [newscache.conf(5)](https://github.com/go-while/NewsCache/blob/main/man/newscache.conf.5.in);
@@ -85,21 +91,23 @@ configuration.
 | `ServerType standalone\|inetd` | `standalone` | Run as a daemon, or from inetd (`newscache -i`). |
 | `ListenTo address[:port]` | `DEFAULT` | Address to listen on (numeric; host names are not resolved). `DEFAULT` (or `DEFAULT:port`) listens on all IPv6 and IPv4 addresses with one socket (IPv4 only where the host has no IPv6); `0.0.0.0` listens on IPv4 only. IPv6 addresses as `[addr]:port`. The port may be a service name or a number; default `nntp` (119). |
 | `CachePort port` | | Older way to set the port: a service name, a number or `#number`. Ignored (with a log line) when the file has a `ListenTo` line, as the shipped `newscache.conf-dist` does; use `ListenTo DEFAULT:port` instead. Before 1.3.22 it didn't work at all. |
-| `Username`, `Groupname` | none | User and group NewsCache switches to after binding the port. Without `Groupname`, the user's primary group. |
+| `Username`, `Groupname` | none | User and group NewsCache switches to after binding the port. Without `Groupname`, the user's primary group. Started as root without `Username`, NewsCache and every session keep running as root, and the log says so with a warning. A user or group that doesn't exist is logged, and the daemon stops. |
 | `Hostname name` | the host's FQDN | Only if NewsCache can't determine the host name (`newscache -f` shows it). |
 | `Admin address` | `notset` | Administrator's e-mail address, shown by `HELP`. |
-| `PidFile file` | none | Write the daemon's pid there. Removed at SIGTERM/SIGINT if the directory is writable for `Username`, otherwise emptied. Not needed under systemd. |
-| `MaxConnections n` | `32` | Simultaneous clients (standalone only); more get `400 too many users`. |
-| `ClientTimeout seconds` | `1200` | Close a client connection after this much inactivity. |
+| `PidFile file` | none | Write the daemon's pid there. Removed at SIGTERM/SIGINT if the directory is writable for `Username`, otherwise emptied. Only a regular file with one link is written: a symbolic link or a hard link at that name is left alone, with a warning. Not needed under systemd. |
+| `MaxConnections n` | `32` | Simultaneous clients (standalone only), 1 to 1000000; more get `400 too many users`. |
+| `ClientTimeout seconds` | `1200` | Close a client connection after this much inactivity (0 to 86400). The same limit applies to each write to the client, and (plus 10 seconds) to each read inside a command, such as the article of a `POST`: a client that stops reading its replies, or stops in the middle of an article, is disconnected too. |
 | `AuthFailureDelay seconds` | `15` | Wait before answering a failed login, times the number of failed logins in the connection; 0 to 3600. After the third failure the connection is closed. |
-| `Timeouts active descriptions` | `3600 3600` | How long the active list stays valid, in seconds (the second value is for group descriptions, which NewsCache doesn't fetch). |
+| `Timeouts active descriptions` | `3600 3600` | How long the active list stays valid, in seconds (the second value is for group descriptions, which NewsCache doesn't fetch); 0 to 2147483647. |
+| `MaxArticleSize bytes` | `1048576` | The largest article taken from an upstream server (1024 to 1073741824). A larger one is an error: the client gets `403`, nothing is stored, and the connection to that server is closed. Lines outside articles (status lines, overview records, the active list) may have at most 16 KiB. |
+| `MaxPostSize bytes` | `1048576` | The largest article a client may post (1024 to 1073741824, counted with CRLF line ends). A larger one is read to its end and refused with `441`; the session goes on. |
 | `SpoolDirectory dir` | `/var/cache/newscache` | Where the cache lives. Must be local and writable for `Username`. |
-| `SpoolSize kbytes` | `1048576` | Size `newscacheclean` keeps the spool under, the message-ID history included. |
+| `SpoolSize kbytes` | `1048576` | Size `newscacheclean` keeps the spool under, the message-ID history included. A plain number of KB; values of 1 TB and more work. |
 | `History on\|off` | `off` | Serve message-ID requests from the spool, using a history in `SpoolDirectory/.history`. See [[Caching and Large Groups]]. |
 | `PrefetchFile file` | none | Groups (or wildmat patterns) for `updatenews`. See [[Caching and Large Groups]]. |
-| `LogDirectory dir` | none | Log files, for builds with `--without-syslog`. |
+| `LogDirectory dir` | none | Log files, for builds with `--without-syslog`. The programs open their log before they switch to `Username`, so a directory only root can write is enough when they start as root. Only a regular file with one link is used: a symbolic or hard link is refused with an error on stderr, except a symbolic link to the program's own stderr (such as `/dev/stderr`, as in the container image). |
 | `LogStyle ...` | `hostname ip-address` | Any of `strict-inn`, `hostname`, `ip-address`. |
-| `NiceServer`, `NiceClient`, `NiceClean` | `0`, `10`, `3` | Priority increments for the daemon, the client processes and `newscacheclean`. |
+| `NiceServer`, `NiceClient`, `NiceClean` | `0`, `10`, `3` | Priority increments for the daemon, the client processes and `newscacheclean`; -20 to 20. Up to 1.3.22, `newscacheclean` used `NiceServer` instead of `NiceClean`. |
 | `AccessList { ... }` | | Which clients may do what: [[Access and Authentication]]. |
 | `NewsServerList { ... }` | | Upstream servers: below and [[Upstream Servers and TLS]]. |
 
@@ -132,15 +140,17 @@ Per-server options:
 |---|---|---|
 | `Read list` | | Groups read from this server (comma-separated; `*` at the end of a name matches anything, `!` excludes). |
 | `PostTo list` | | Groups posted through this server. |
-| `GroupTimeout seconds` | `600` | How long a group's information stays valid before NewsCache asks the server again. |
+| `GroupTimeout seconds` | `600` | How long a group's information stays valid before NewsCache asks the server again (0 to 2147483647). |
 | `User`, `Password` | | Login at the upstream server (AUTHINFO). |
 | `Options flags` | `cached setpostflag` | See below. |
 | `TLSCAFile file` | system trust store | CA certificates for this server's TLS certificate. |
 | `BindFrom address` | | Local address for connections to this server (numeric only). |
-| `LimitGroupSize n` | `0` (no limit) | Clients see only the newest `n` article numbers of each group. Not needed for large groups any more. |
-| `ConnectTimeout seconds` | | Time limit for connecting to the server. |
-| `ConnectBackoff seconds` | | After a failed connect, don't try again for this long. |
-| `Retries n` | `3` | Reconnect attempts when the server closes the connection. |
+| `LimitGroupSize n` | `0` (no limit) | Clients see only the newest `n` article numbers of each group (0 to 4294967295). Not needed for large groups any more. |
+| `ConnectTimeout seconds` | `0` | Time limit for connecting to the server, in `newscache` and `updatenews` (0 to 86400). 0 leaves it to the system, which can take minutes for a server that doesn't answer. |
+| `ConnectBackoff seconds` | `0` | After a failed connect, don't try again for this long (0 to 86400). |
+| `ReadTimeout seconds` | `300` | Give up the connection when the server sends or accepts nothing for this long, on each read and write (0 to 86400; 0 waits for ever). NewsCache connects again (up to `Retries` times), or answers the client with `403`. |
+| `Retries n` | `3` | Reconnect attempts when the server closes the connection (0 to 100). |
+
 | `Commands flags` | all on | Switch off commands the server handles badly: `not-over`, `not-listgroup`. |
 
 `Options` flags:

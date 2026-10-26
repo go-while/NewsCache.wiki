@@ -136,6 +136,10 @@ access, removes outdated article files first and then the least recently
 used entries until the spool is below `SpoolSize` (in KB). The
 message-ID history counts toward `SpoolSize` (see above).
 
+`newscacheclean` doesn't follow symbolic links in the spool, neither to
+directories nor to files: what they point to is not counted and not
+removed. It runs with the priority increment `NiceClean` (default 3).
+
 ```sh
 newscacheclean          # clean
 newscacheclean -s       # statistics
@@ -167,8 +171,8 @@ from cron.
 | `-a` | Refresh the active list now |
 | `-o` | Prefetch only the overview (of the newest 10000000 numbers of each group) |
 | `-g` | Prefetch the articles too (same range) |
-| `-w n` | Use `n` workers, one group each |
-| `-l` | Lock each group while prefetching it (faster, but clients wait) |
+| `-l`, `--lock-group` | Lock each group while prefetching it (faster, but clients wait); `--lock-groups` works too |
+| `-w n` | Accepted for old command lines and ignored (with a log line): groups are prefetched one at a time. Up to 1.3.22 it failed with the usage text and did nothing. |
 
 The prefetch file has one entry per line:
 
@@ -186,7 +190,11 @@ at.test
 - `!pattern` (or `!group`) leaves the matching groups out, wherever they
   come from in the file.
 - Empty lines and lines starting with `#` are skipped; each group is
-  prefetched once.
+  prefetched once. The last line counts even without a newline at its
+  end.
+
+`updatenews` uses each server's `ConnectTimeout`. When its spool can't be
+created or written, it logs the error and exits with status 1.
 
 ## Offline reading
 
@@ -195,5 +203,10 @@ at.test
 | `Options offline` | NewsCache never contacts the server; clients get only what `updatenews` fetched. |
 | `Options semioffline` | NewsCache contacts the server when needed, except for the group list; fetch that with `updatenews -a`. |
 
-Postings made while offline are queued and sent by the next `updatenews`
-run. See the manual, section "Offline Mode".
+Postings made while offline are queued in `SpoolDirectory/.artSpool` and
+sent by the next `updatenews` run. They stay there until a news server
+takes them, also when it still can't be reached; only articles the
+server refuses go to `.badArticles`, for the administrator. If a posting
+can't be queued (a full disk), the client gets `441` instead of `240`.
+See the manual, section "Offline Mode".
+
