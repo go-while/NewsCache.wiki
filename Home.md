@@ -87,3 +87,6 @@ websites are in the
 
 - Bugs and questions: <https://github.com/go-while/NewsCache/issues>
 - Before reporting, see [[Troubleshooting]].
+- Security vulnerabilities: report them privately, as described in
+  [SECURITY.md](https://github.com/go-while/NewsCache/blob/main/SECURITY.md),
+  not in the issues.
