@@ -209,13 +209,13 @@ These follow RFC 3977 and RFC 4643 (AUTHINFO).
 | A command the entry doesn't allow, and a login could allow it | `480 Authentication required` |
 | A group or article the client may not read, and a login could help | `480` |
 | The same, but the client is logged in or its entry has no `Authentication` | `502 access denied` |
-| A command the entry doesn't allow, and no login could allow it (`Authentication none`, or after the login) | `500 What?`, as for an unknown command; also `POST` without the post right. RFC 3977 asks for `502` here, and `440` for `POST` |
+| A command the entry doesn't allow, and no login could allow it (`Authentication none`, or after the login) | `502 access denied`; `POST` without the post right gets `440 posting not permitted` (RFC 3977). An unknown command gets `500 What?` |
 
 | `POST`: a group not in `PostTo` | `441` after the article (the only failure reply RFC 3977 allows there); while a login could add the group, the text says "authentication required" |
 | `AUTHINFO USER name` | `381` |
 | `AUTHINFO PASS` with the right password | `281` |
 | A failed login: wrong password, unknown user, a stored hash that can't be checked, a refusal by PAM, a name or password over 511 characters | `481` |
-| `AUTHINFO PASS` without `AUTHINFO USER` before it | `482` |
+| `AUTHINFO PASS` without `AUTHINFO USER` before it, also after a failed `PASS` or a `USER` that was too long (send `AUTHINFO USER` again) | `482` |
 | `AUTHINFO` after a successful login, or where the entry has `Authentication none` | `502` |
 | `AUTHINFO` with wrong syntax or an unknown subcommand | `501` |
 

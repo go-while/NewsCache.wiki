@@ -63,9 +63,9 @@ gets `480`/`502`.
 
 | Reply | When |
 |---|---|
-| `500 What?` | Unknown command, or one the client may not use and no login could allow |
+| `500 What?` | Unknown command |
 | `501` | Wrong syntax; `501 Line too long` for a command line of more than about 1020 characters or 256 words (the session goes on) |
-| `480` / `502` | Not allowed; see [[Access and Authentication]] |
+| `480` / `502` / `440` | Not allowed (`440` for `POST`); see [[Access and Authentication]] |
 | `412` | No group selected, or the current group no longer exists (`412 current group no longer exists`) |
 | `420` | No current article |
 | `403` | The upstream server failed (`403 upstream failure` for requests by message-ID), or an internal fault (`403 internal error`, `403 operation failed`, `403 spool database damaged, try again`) |
