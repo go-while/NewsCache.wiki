@@ -111,6 +111,8 @@ selected group.
 `XDEBUG` needs the `debug` right. It shows the configuration, so give it
 only to administrators. The replies of `XDEBUG help` and `XDEBUG dump`
 begin with `100`; `XDEBUG dump` with an unknown argument gets `501`.
+The dumps end their lines with CRLF like every other reply (up to 1.3.22
+with a bare LF, which strict clients refuse).
 
 
 ## Not supported

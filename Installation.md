@@ -149,7 +149,7 @@ called `stdin`, so the access list needs a `Client stdin` entry.
 | `-d` | don't detach (the same as `-n`) |
 
 | `-p` | print the parsed configuration and exit (passwords hidden) |
-| `-o` | print the configure options; like `-p`, it reads the configuration file first and fails if that has an error |
+| `-o` | print the configure options; it doesn't read the configuration file, so it works when that is missing or broken (up to 1.3.22 it failed then) |
 | `-f` | print the fully qualified host name NewsCache uses |
 | `-v` | print the version |
 | `-h` | print a summary of the options |

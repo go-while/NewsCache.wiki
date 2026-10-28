@@ -184,10 +184,11 @@ from cron.
 | `-w n` | Accepted for old command lines and ignored (with a log line): groups are prefetched one at a time. Up to 1.3.22 it failed with the usage text and did nothing. |
 | `-v`, `-h` | Print the version, or a summary of the options |
 
-Without any of `-a`, `-g`, `-o` and `-l`, `updatenews` works as with
-`-g`. Once one of them is given, it prefetches groups only with `-g` or
-`-o`: `-a` or `-l` alone only posts the queue and refreshes the active
-list.
+Without any of `-a`, `-g` and `-o`, `updatenews` works as with `-g`
+(`-l` doesn't count: `-l` alone works as `-g -l`; up to 1.3.22 it
+prefetched nothing). Once one of them is given, it prefetches groups only
+with `-g` or `-o`: `-a` alone only posts the queue and refreshes the
+active list.
 
 
 The prefetch file has one entry per line:
