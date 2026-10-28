@@ -97,6 +97,16 @@ certificate. With `starttls`, a server that doesn't offer STARTTLS makes
 the connection fail; NewsCache never falls back to plain text. See
 [[Upstream Servers and TLS]].
 
+### TLS clients can't connect
+
+The log has `TLS handshake failed: <reason>` for each client that couldn't
+connect. Check the certificate with `openssl s_client -connect host:563
+-servername host`: an expired certificate (NewsCache warns at start), a
+missing intermediate certificate (use the full chain in `TLSCertFile`), or
+a client that speaks plain NNTP to the TLS port. After a certificate
+renewal, `SIGHUP` reloads it only if `Username` can read the key; the log
+says so if it can't. See [[TLS for Clients]].
+
 ### `Can't resolve` the news server (in a container)
 
 The container has no working DNS, typically because the host uses a local
@@ -147,6 +157,10 @@ These changes are on `main` and will be in the next release (see the
 - **Building:** a plain `./configure` uses `/usr/local/etc` instead of
   `NONE/etc`; `--without-pam`, `--with-md5auto` and `--with-uniquename`
   work as documented.
+- **TLS for clients** is new and off unless `TLSListenTo` is set (see
+  [[TLS for Clients]]). `ListenTo [::1]` now works on hosts without a
+  global IPv6 address, and the listening sockets queue up to 128
+  connections instead of 4.
 
 ### Upgrading from 1.3.21 or older
 
@@ -207,7 +221,7 @@ Most of these date from 2004 (Herbert Straub); details may have changed.
 | [newscache-coredump.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-coredump.txt) | Getting a core dump |
 | [newscache-corrupt-db-files.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-corrupt-db-files.txt) | Damaged spool databases |
 | [newscache-pam.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-pam.txt) | PAM |
-| [newscache-stunnel-ssl.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-stunnel-ssl.txt) | TLS for clients with stunnel |
+| [newscache-stunnel-ssl.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-stunnel-ssl.txt) | TLS for clients with stunnel (before 1.3.23; now see [[TLS for Clients]]) |
 
 ## Reporting a bug
 

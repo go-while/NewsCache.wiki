@@ -5,6 +5,7 @@
 - [[Configuration]]
 - [[Access and Authentication]]
 - [[Upstream Servers and TLS]]
+- [[TLS for Clients]]
 - [[Caching and Large Groups]]
 - [[NNTP Commands]]
 - [[Troubleshooting]]

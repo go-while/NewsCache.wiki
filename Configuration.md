@@ -90,6 +90,9 @@ configuration.
 | `ConfigVersion 5` | | Syntax version of the file. Only 5 is accepted: any other number is an error, so a file written for an older NewsCache (versions 1 to 4) is refused instead of misread. The line may be left out; if it is there, put it first. |
 | `ServerType standalone\|inetd` | `standalone` | Run as a daemon, or from inetd (`newscache -i`). |
 | `ListenTo address[:port]` | `DEFAULT` | Address to listen on (numeric; host names are not resolved). `DEFAULT` (or `DEFAULT:port`) listens on all IPv6 and IPv4 addresses with one socket (IPv4 only where the host has no IPv6); `0.0.0.0` listens on IPv4 only. IPv6 addresses as `[addr]:port`. The port may be a service name or a number; default `nntp` (119). |
+| `TLSListenTo address[:port]` | | A second listener for TLS clients (from 1.3.23), same form, default port 563; needs `TLSCertFile` and `TLSKeyFile`. See [[TLS for Clients]]. |
+| `TLSCertFile`, `TLSKeyFile` | | PEM certificate chain and key for TLS clients. |
+| `TLSPriority string` | system default | GnuTLS priority string for TLS clients. |
 | `CachePort port` | | Older way to set the port: a service name, a number or `#number`. Ignored (with a log line) when the file has a `ListenTo` line, as the shipped `newscache.conf-dist` does; use `ListenTo DEFAULT:port` instead. Before 1.3.22 it didn't work at all. |
 | `Username`, `Groupname` | none | User and group NewsCache switches to after binding the port. Without `Groupname`, the user's primary group. Started as root without `Username`, NewsCache and every session keep running as root, and the log says so with a warning. A user or group that doesn't exist is logged, and the daemon stops. |
 | `Hostname name` | the host's FQDN | The host name in the Message-IDs NewsCache makes for posted articles that have none. The default is what `newscache -f` prints (`localhost` if there is none); set it if that is wrong. |
