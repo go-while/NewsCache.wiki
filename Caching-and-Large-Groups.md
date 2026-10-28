@@ -149,7 +149,7 @@ newscacheclean -t -p    # try only, and print the purge table
 | Option | Effect |
 |---|---|
 | `-c file` | Read this configuration file instead of the built-in one (usually `/etc/newscache.conf`) |
-| `-s` | Show statistics: how many databases, directories and articles were found and removed, and their sizes |
+| `-s` | Show statistics: how many databases and articles were found and removed, and their sizes; with `-t` the found counts (up to 1.3.22 `-s -t` printed zeros). `DirCnt` is always 0 (not counted) |
 | `-p` | Print the sorted purge table |
 | `-t` | Try only, remove nothing; with `-p` it shows what would be removed first |
 | `-v`, `-h` | Print the version, or a summary of the options |

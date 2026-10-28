@@ -78,7 +78,7 @@ white space in it is refused with `441 invalid Newsgroups header`.
 | `none` | No login. |
 | `file:/path` | Users from a password file (below). |
 | `unix[:list:read:postto:allow]` | Local accounts (`getpwnam`/`getspnam`); see the limits below. Without fields, the login is required. |
-| `pam[:list:read:postto:allow]` | PAM (build with `--with-pam`); service `newscache`, or the one set with `PAMServicename`. |
+| `pam[:list:read:postto:allow]` | PAM (build with `--with-pam`); service `newscache`, or the one set with `PAMServicename`. PAM gets the client's address as `PAM_RHOST`, so host-based rules (pam_access, pam_succeed_if `rhost`) apply; up to 1.3.22 they saw no host. |
 | `pam+file:/path` | Password checked by PAM, extra rights from a file (below). |
 
 A login **adds** rights to those of the entry.

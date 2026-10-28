@@ -50,20 +50,23 @@ cd NewsCache
 make
 ```
 
-Always pass `--prefix` (or `--sysconfdir`): otherwise the built-in path of
-the configuration file can end up as `NONE/etc/newscache.conf`.
+Without `--prefix` or `--sysconfdir` the configuration file is
+`/usr/local/etc/newscache.conf`; packages usually want
+`--prefix=/usr --sysconfdir=/etc`. (Up to 1.3.22 a plain `configure` made
+the built-in path the literal `NONE/etc/newscache.conf`.)
 
 ### configure options
 
 | Option | Effect |
 |---|---|
 | `--with-gnutls` / `--without-gnutls` | TLS to upstream servers (default: yes, if GnuTLS is found) |
-| `--with-pam[=service]` | `Authentication pam` (default: no; PAM service name `newscache`) |
+| `--with-pam[=service]` / `--without-pam` | `Authentication pam` (default: no; PAM service name `newscache`). `--without-pam` needs no PAM headers; `--with-pam=` with an empty name is an error |
 | `--with-shadow` | shadow password support for `Authentication unix` (default: auto, on where `shadow.h` exists) |
 | `--with-syslog` / `--without-syslog` | log to syslog (default) or to files in `LogDirectory` |
-| `--with-md5`, `--with-md5auto` | MD5 password hashes in the auth file (default: yes) |
+| `--with-md5`, `--with-md5auto` | MD5 password hashes in the auth file (default: yes). `--without-md5auto` checks every stored hash as MD5, so crypt() hashes stop working. (Up to 1.3.22 configure knew only `--with-md5_auto`, which turned autodetection off.) |
 | `--enable-plainpass` | plain-text passwords in the auth file |
 | `--enable-headerlog` | log the headers of posted articles |
+| `--with-uniquename` | newscacheclean and updatenews log under NewsCache's name (up to 1.3.22 the option had no effect) |
 | `--enable-debug` | verbose debug logging |
 
 `./configure --help` lists all of them. `newscache -o` prints the options a

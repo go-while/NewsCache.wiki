@@ -25,7 +25,9 @@ newscache -c /etc/newscache.conf -p
 ```
 
 prints the configuration as NewsCache parsed it, or the line of the first
-error. Upstream passwords are shown as `# Password set, not shown`, so the
+error. A file that can't be opened is reported as `cannot open
+configuration file <path>: <reason>` (up to 1.3.22: `unexpected EOF in
+<path>`, whatever the reason). Upstream passwords are shown as `# Password set, not shown`, so the
 output can be pasted into a bug report.
 
 A numeric option that isn't a plain number in its range (`ClientTimeout
@@ -132,6 +134,15 @@ These changes are on `main` and will be in the next release (see the
 - **`LIST ACTIVE` with a wildmat** and **`LIST NEWSGROUPS`** show only the
   groups of the client's `List`.
 - **`updatenews -w`** is accepted and ignored.
+- **PAM:** NewsCache now gives PAM the client's address (`PAM_RHOST`), so
+  host-based PAM rules (pam_access, pam_succeed_if `rhost`) apply. Check
+  such rules in the `newscache` PAM service before upgrading.
+- **Logins:** after a failed `AUTHINFO PASS`, send `AUTHINFO USER` again
+  (a second `PASS` gets `482`). A command the client may not use, where a
+  login can't help, gets `502` (`440` for `POST`) instead of `500`.
+- **Building:** a plain `./configure` uses `/usr/local/etc` instead of
+  `NONE/etc`; `--without-pam`, `--with-md5auto` and `--with-uniquename`
+  work as documented.
 
 ### Upgrading from 1.3.21 or older
 
