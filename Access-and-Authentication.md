@@ -190,8 +190,11 @@ NewsCache as root to get around this is not recommended.
 ### Failed logins
 
 After a failed `AUTHINFO PASS`, NewsCache waits `AuthFailureDelay` seconds
-(default 15) times the number of failed logins in the connection, then
-answers `481`. After the third failure it answers `400 ... service
+(0 or 1, default 1; larger values from older configs count as 1), the same
+after each failure, then answers `481`. (Up to 1.3.22 the delay was
+multiplied by the number of failures: 15, 30 and 45 s by default.) After a
+failed `PASS`, send `AUTHINFO USER` again. Malformed `auth...` commands are
+logged with their command word only, never with a password. After the third failure it answers `400 ... service
 discontinued` and closes the connection, whatever the `LogStyle`.
 
 The log names the account of a successful login ("authenticated as
