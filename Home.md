@@ -25,8 +25,9 @@ The current release is **1.3.22** (2026-10-23). Releases, with tarballs
 and checksums: <https://github.com/go-while/NewsCache/releases>.
 
 The next release is in preparation on `main`, mostly bug fixes. The main
-changes (the full list is in the `Unreleased` section of
-[NEWS](https://github.com/go-while/NewsCache/blob/main/NEWS)):
+changes (see the `Unreleased` section of
+[NEWS](https://github.com/go-while/NewsCache/blob/main/NEWS) and the pending
+[changes](https://github.com/go-while/NewsCache/tree/main/changes) entries):
 
 - **Reply codes per RFC 3977 and RFC 4643:** `481` for a failed login
   (was `502`), `201` when the client may not post, `403` instead of `503`
@@ -35,6 +36,8 @@ changes (the full list is in the `Unreleased` section of
 - **New options:** `ReadTimeout`, `MaxArticleSize`, `MaxPostSize`;
   `NiceClean` is used now, and numeric options are checked. See
   [[Configuration]].
+- **Client TLS:** `TLSListenTo` offers implicit TLS directly when built
+  with GnuTLS. It is off unless configured; see [[TLS for Clients]].
 - **Security fixes:** `LIST ACTIVE` with a wildmat and `LIST NEWSGROUPS`
   showed groups outside the client's `List`; the log file and the pid file
   were written through symbolic links; `newscacheclean` followed symbolic
@@ -53,7 +56,7 @@ changes (the full list is in the `Unreleased` section of
 | [[Configuration]] | A minimal config, the global options, `NewsServerList` |
 | [[Access and Authentication]] | `AccessList`, rights, logins (auth file, PAM, unix) |
 | [[Upstream Servers and TLS]] | Several upstream servers, group patterns, TLS and certificates |
-| [[TLS for Clients]] | NNTP over TLS for newsreaders (port 563, from 1.3.23), certificates, `AuthRequiresTLS` |
+| [[TLS for Clients]] | NNTP over TLS for newsreaders on main (port 563), certificates, `AuthRequiresTLS` |
 | [[Caching and Large Groups]] | How the cache works, large groups, the message-ID history, cleaning the spool, prefetching |
 | [[NNTP Commands]] | The commands NewsCache answers, and how |
 | [[Troubleshooting]] | Logs, checking the config, common problems, reporting bugs |

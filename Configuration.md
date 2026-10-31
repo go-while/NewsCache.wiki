@@ -90,7 +90,7 @@ configuration.
 | `ConfigVersion 5` | | Syntax version of the file. Only 5 is accepted: any other number is an error, so a file written for an older NewsCache (versions 1 to 4) is refused instead of misread. The line may be left out; if it is there, put it first. |
 | `ServerType standalone\|inetd` | `standalone` | Run as a daemon, or from inetd (`newscache -i`). |
 | `ListenTo address[:port]` | `DEFAULT` | Address to listen on (numeric; host names are not resolved). `DEFAULT` (or `DEFAULT:port`) listens on all IPv6 and IPv4 addresses with one socket (IPv4 only where the host has no IPv6); `0.0.0.0` listens on IPv4 only. IPv6 addresses as `[addr]:port`. The port may be a service name or a number; default `nntp` (119). |
-| `TLSListenTo address[:port]` | | A second listener for TLS clients (from 1.3.23), same form, default port 563; needs `TLSCertFile` and `TLSKeyFile`. See [[TLS for Clients]]. |
+| `TLSListenTo address[:port]` | | A second listener for TLS clients on `main`, same form, default port 563; needs `TLSCertFile` and `TLSKeyFile`. See [[TLS for Clients]]. |
 | `TLSCertFile`, `TLSKeyFile` | | PEM certificate chain and key for TLS clients. |
 | `TLSPriority string` | system default | GnuTLS priority string for TLS clients. |
 | `CachePort port` | | Older way to set the port: a service name, a number or `#number`. Ignored (with a log line) when the file has a `ListenTo` line, as the shipped `newscache.conf-dist` does; use `ListenTo DEFAULT:port` instead. Before 1.3.22 it didn't work at all. |
@@ -99,7 +99,7 @@ configuration.
 | `Admin address` | `notset` | Administrator's e-mail address, shown by `HELP`. |
 | `PidFile file` | none | Write the daemon's pid there. Removed at SIGTERM/SIGINT if the directory is writable for `Username`, otherwise emptied. Only a regular file with one link is written: a symbolic link or a hard link at that name is left alone, with a warning. Not needed under systemd. |
 | `MaxConnections n` | `32` | Simultaneous clients (standalone only), 1 to 1000000; more get `400 too many users`. |
-| `ClientTimeout seconds` | `1200` | Close a client connection after this much inactivity (0 to 86400). The same limit applies to each write to the client, and (plus 10 seconds) to each read inside a command, such as the article of a `POST`: a client that stops reading its replies, or stops in the middle of an article, is disconnected too. |
+| `ClientTimeout seconds` | `1200` | Close a client connection after this much inactivity (0 to 86400; 0 disables the command/I/O timeout). The same limit applies to each write, and plus 10 seconds to each read inside a command such as `POST`. A client that stops reading is disconnected after a write times out; failed buffered output is not retried through further timeouts. The TLS handshake has a separate maximum of 30 seconds, even when this is 0. |
 | `AuthFailureDelay seconds` | `1` | Wait before answering a failed login, the same after each failure; 0 or 1 (values up to 3600 are accepted for older configs but count as 1). After the third failure the connection is closed. |
 | `Timeouts active descriptions` | `3600 3600` | How long the active list stays valid, in seconds (the second value is for group descriptions, which NewsCache doesn't fetch); 0 to 2147483647. |
 | `MaxArticleSize bytes` | `1048576` | The largest article taken from an upstream server (1024 to 1073741824). A larger one is an error: the client gets `403`, nothing is stored, and the connection to that server is closed. Lines outside articles (status lines, overview records, the active list) may have at most 16 KiB. |
@@ -153,7 +153,7 @@ Per-server options:
 | `LimitGroupSize n` | `0` (no limit) | Clients see only the newest `n` article numbers of each group (0 to 4294967295). Not needed for large groups any more. |
 | `ConnectTimeout seconds` | `0` | Time limit for a connection attempt, in `newscache` and `updatenews` (0 to 86400). It applies to each address of the server's name in turn (IPv6 and IPv4) and covers only the TCP connection; the greeting falls under `ReadTimeout`. 0 leaves it to the system, which can take minutes for a server that doesn't answer. |
 | `ConnectBackoff seconds` | `0` | After a connection has failed (refused, timed out, or failed while it was set up: greeting, STARTTLS, login), don't try again for this long; a command that needs the server fails at once instead. Each session and each `updatenews` run keeps its own record. 0 to 86400; 0 tries every time. |
-| `ReadTimeout seconds` | `300` | Give up the connection when the server sends or accepts nothing for this long, on each read and write (0 to 86400; 0 waits for ever). NewsCache connects again (up to `Retries` times), or answers the client with `403`. |
+| `ReadTimeout seconds` | `300` | Give up the connection when the server sends or accepts nothing for this long, on each read and write (0 to 86400; 0 disables this per-I/O timeout). NewsCache connects again (up to `Retries` times), or answers the client with `403`. TLS handshakes and some whole replies have separate deadlines; see [[Upstream Servers and TLS]]. |
 | `Retries n` | `3` | How often NewsCache connects again and resends the command when the connection breaks during a command: the server closes it, answers `400`, or `ReadTimeout` runs out (0 to 100; 0 gives up at once). A `503` counts only when the server closed the connection behind it. A first connection that fails isn't retried. |
 | `Commands flags` | all on | Switch off commands the server handles badly: `not-over`, `not-listgroup`. |
 
@@ -171,6 +171,6 @@ top level of the file they are an error.
 | `ssl` | TLS from the start of the connection (usually port 563). |
 | `starttls` | Plain connection, then STARTTLS (usually port 119); never falls back to plain text. |
 | `noverify` | With `ssl`/`starttls`: don't verify the server's certificate (logged as a warning). |
-| `dontgenmsgid` | NewsCache gives a posted article without a Message-ID one of its own (see `Hostname`). With `dontgenmsgid`, an article that goes only to this server is passed on without one, and the server makes it. An article for several servers always gets one, so that it isn't posted twice under different IDs. |
+| `dontgenmsgid` | NewsCache gives a posted article without a Message-ID one of its own (see `Hostname`). With `dontgenmsgid`, an article that goes only to this server is passed on without one, and the server makes it. An article for several servers always gets one; missing `Date` and `Injection-Date` are also added once so all copies match. |
 
 TLS details are on [[Upstream Servers and TLS]].

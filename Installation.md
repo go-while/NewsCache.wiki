@@ -21,7 +21,7 @@ configurations let **no client** in until you allow one.
 | Debian GNU/Hurd | as for Debian, and install `libcrypt-dev` yourself: `libc0.3-dev` doesn't pull it in, and without it the link fails at `crypt` |
 
 - GnuTLS is optional; it is needed for TLS connections to upstream servers
-  and, from 1.3.23, for TLS clients ([[TLS for Clients]]).
+  and, on `main`, for TLS clients ([[TLS for Clients]]).
 - PAM is optional (`--with-pam`).
 - `texinfo` is required: without `makeinfo`, `make` stops at the manual.
 - Go 1.26 or later is only needed for the end-to-end tests in
@@ -143,7 +143,7 @@ news stream tcp nowait news /usr/sbin/newscache -i
 Set `ServerType inetd` in the configuration. In inetd mode the client is
 called `stdin`, so the access list needs a `Client stdin` entry.
 
-For TLS clients on port 563 (from 1.3.23), `newscache -t` does the TLS
+For TLS clients on port 563, `newscache -t` on `main` does the TLS
 handshake on the socket inetd passes; the client is then matched by its
 address. See [[TLS for Clients]].
 
@@ -157,7 +157,7 @@ nntps stream tcp nowait root /usr/sbin/newscache -t
 |---|---|
 | `-c file` | configuration file |
 | `-i` | inetd mode: serve one client on stdin/stdout |
-| `-t` | inetd mode with TLS on the passed socket (from 1.3.23; needs `TLSCertFile`, `TLSKeyFile`) |
+| `-t` | inetd mode with TLS on the passed socket (on `main`; needs `TLSCertFile`, `TLSKeyFile`) |
 | `-n` | no fork: run the daemon in the foreground (systemd, containers) |
 | `-d` | don't detach (the same as `-n`) |
 

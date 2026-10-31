@@ -28,6 +28,11 @@ Within these times, clients get the cached data. A short active-list
 timeout makes new groups appear sooner; a long one makes newsreaders
 start faster.
 
+If one upstream's active-list reply is incomplete, the combined list is
+retried after at most 60 seconds (sooner if the configured active-list
+timeout is shorter), rather than being treated as fresh. See the reply
+limits on [[Upstream Servers and TLS]].
+
 ## Large groups
 
 NewsCache asks the upstream server only for the article numbers a client
@@ -46,8 +51,12 @@ frontends lag behind), only the cached articles above it are dropped.
   served, but passed through without being cached.
 - Some providers return at most so many overview records per `OVER`,
   whatever the range; NewsCache asks again after the last record it got.
-- `LISTGROUP` from a client passes the server's list on as it arrives,
-  and takes a range (`LISTGROUP group 100-200`).
+- A client's `LISTGROUP` takes an optional range (`LISTGROUP group
+  100-200`). NewsCache asks the upstream in adaptive steps and passes each
+  list on as it arrives, without caching it: 10000 numbers per step in a
+  dense group, increasing up to 100000000 numbers across gaps. If no
+  number reaches the client for five minutes, the command fails. Each
+  upstream reply also has its own limits; see [[Upstream Servers and TLS]].
 - `LimitGroupSize n` (per server) still exists: clients then see only the
   newest `n` article numbers of each group. It is no longer needed to make
   large groups work.
@@ -73,7 +82,7 @@ providers are above 6×10^10) work in every command and in the spool.
 
 - **Active list format:** the active list is the file `.active64` since
   1.3.22. At the first start, an existing `.active` is converted once
-  (every group keeps its creation time, which `NEWGROUPS` reports) and
+  (every group keeps its stored first-seen time, which `NEWGROUPS` uses) and
   renamed to `.active.v1`, which can then be deleted.
 - **32-bit systems:** the spool can't index numbers above 4294967295;
   such articles are passed through without caching.
@@ -149,7 +158,7 @@ newscacheclean -t -p    # try only, and print the purge table
 | Option | Effect |
 |---|---|
 | `-c file` | Read this configuration file instead of the built-in one (usually `/etc/newscache.conf`) |
-| `-s` | Show statistics: how many databases and articles were found and removed, and their sizes; with `-t` the found counts (up to 1.3.22 `-s -t` printed zeros). `DirCnt` is always 0 (not counted) |
+| `-s` | Show statistics: how many databases and articles were found and removed, and their sizes; `DirCnt` counts cached group directories. With `-t`, show the found counts (up to 1.3.22 `-s -t` printed zeros, and `DirCnt` was always zero). |
 | `-p` | Print the sorted purge table |
 | `-t` | Try only, remove nothing; with `-p` it shows what would be removed first |
 | `-v`, `-h` | Print the version, or a summary of the options |
@@ -211,7 +220,10 @@ at.test
   end.
 
 `updatenews` uses each server's `ConnectTimeout`. When its spool can't be
-created or written, it logs the error and exits with status 1.
+created or written, it logs the error and exits with status 1. A configured
+`PrefetchFile` that cannot be opened, or is a directory or FIFO, also
+causes an error and a nonzero exit. An empty file or `/dev/null` means no
+groups to prefetch.
 
 ## Offline reading
 
@@ -226,4 +238,3 @@ takes them, also when it still can't be reached; only articles the
 server refuses go to `.badArticles`, for the administrator. If a posting
 can't be queued (a full disk), the client gets `441` instead of `240`.
 See the manual, section "Offline Mode".
-

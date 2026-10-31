@@ -60,7 +60,10 @@ NewsServerList {
 - The `Read` list of a server is also sent to it as `LIST ACTIVE`
   patterns, so narrow lists save bandwidth.
 - A posting to groups of several servers is sent to each of them;
-  NewsCache then makes sure it has a Message-ID.
+  before sending or queuing any copy, NewsCache adds any missing
+  `Message-ID`, `Date` and `Injection-Date` fields, so all copies have
+  the same values. Existing fields are preserved. For a single server,
+  NewsCache does not add the dates; the injecting server handles them.
 - After changing the servers or their `Read` lists, remove the active
   database (`SpoolDirectory/.active64`) or run `updatenews -a`, so the
   group list is fetched again.
@@ -153,12 +156,10 @@ openssl s_client -connect news.example.net:563 -servername news.example.net </de
 
 ## TLS for clients
 
-NewsCache itself speaks plain NNTP to its clients. To offer NNTPS to
-newsreaders, put a TLS proxy in front of it (stunnel, haproxy and the
-like); see
-[doc/newscache-stunnel-ssl.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-stunnel-ssl.txt).
-Note that NewsCache then sees the proxy's address, so the `AccessList`
-must allow it.
+With GnuTLS, NewsCache can offer implicit TLS to newsreaders on its own
+`TLSListenTo` listener; see [[TLS for Clients]]. This is configured
+separately from TLS to upstream servers. A TLS proxy is still an option;
+NewsCache then sees the proxy's address, so the `AccessList` must allow it.
 
 ## Connection behaviour
 
@@ -166,12 +167,15 @@ must allow it.
 |---|---|
 | `ConnectTimeout seconds` | Give up connecting after this long (default 0: the system's own timeout, often about two minutes). `updatenews` uses it too. |
 | `ConnectBackoff seconds` | After a failed connect, don't try this server again for this long. |
-| `ReadTimeout seconds` | Give up the connection when the server sends or accepts nothing for this long, on each read and write, not for a whole reply (default 300; 0 waits for ever). Also over TLS. |
+| `ReadTimeout seconds` | Give up the connection when the server sends or accepts nothing for this long, on each read and write (default 300; 0 disables this per-I/O timeout). Also over TLS. Some whole replies and TLS handshakes have separate limits below. |
 | `Retries n` | Reconnect this often when the server closes the connection or runs into `ReadTimeout` (default 3). |
 | `BindFrom address` | Local address for the connection (numeric). |
 | `Commands not-over`, `not-listgroup` | Don't use `OVER`/`XOVER` or `LISTGROUP` with servers that handle them badly. |
 
 Upstream servers must have an overview database (`OVER` or `XOVER`).
+An upstream TLS handshake has a whole-handshake deadline: `ReadTimeout`
+if nonzero, otherwise `ConnectTimeout` if nonzero, otherwise 60 seconds.
+Partial handshake data does not extend it.
 
 A reply of `400` from the server counts as a closed connection, and the
 command is sent again on a new one. A `503` ("feature not supported" in
@@ -185,8 +189,18 @@ the standard overview format.
 - An article from the server may have at most `MaxArticleSize` bytes
   (global option, default 1048576), and other lines (status lines,
   overview records, the active list, `LISTGROUP`) at most 16 KiB. More is
-  an error: NewsCache closes the connection to that server and stores
-  nothing.
+  an error: NewsCache closes the connection to that server; an oversized
+  article is not stored.
+- Each upstream `LIST ACTIVE` reply is limited to 2000000 lines, 256 MiB
+  and five minutes. Each `OVER` or `LISTGROUP` reply is limited to the
+  number of lines in its requested range and two minutes. These are
+  whole-reply limits, independent of `ReadTimeout`. An incomplete reply
+  is not marked fresh, and its upstream connection is closed rather than
+  reused. An incomplete combined active list is retried after at most 60
+  seconds (sooner if its configured timeout is shorter).
+- A client's `LISTGROUP` is split into adaptive upstream steps; a command
+  that has delivered no number to the client for five minutes fails.
+  See [[Caching and Large Groups]].
 - When the server fails while NewsCache fetches something for a client
   (it can't be reached, it closes the connection in the middle, it runs
   into `ReadTimeout`, an article is too large), the client gets `403`
@@ -199,4 +213,3 @@ the standard overview format.
 - `GROUP` for a group the spool doesn't know yet answers `403` when the
   server can't be reached, not `411`; a group the spool knows is served
   from it while the server is down.
-

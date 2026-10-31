@@ -78,8 +78,15 @@ white space in it is refused with `441 invalid Newsgroups header`.
 | `none` | No login. |
 | `file:/path` | Users from a password file (below). |
 | `unix[:list:read:postto:allow]` | Local accounts (`getpwnam`/`getspnam`); see the limits below. Without fields, the login is required. |
-| `pam[:list:read:postto:allow]` | PAM (build with `--with-pam`); service `newscache`, or the one set with `PAMServicename`. PAM gets the client's address as `PAM_RHOST`, so host-based rules (pam_access, pam_succeed_if `rhost`) apply; up to 1.3.22 they saw no host. |
+| `pam[:list:read:postto:allow]` | PAM (build with `--with-pam`); service `newscache`, or the one set with `PAMServicename`. PAM gets the client's address as `PAM_RHOST` when available, so host-based rules (pam_access, pam_succeed_if `rhost`) apply; inetd `-i` or an unavailable peer address supplies no remote host. |
 | `pam+file:/path` | Password checked by PAM, extra rights from a file (below). |
+
+`PAMServicename` must name an installed PAM service. A missing service is
+warned about at startup and reload; depending on PAM configuration, it may
+fall back to the system's `other` policy. Configuration values are not
+quoted: `PAMServicename ""` names two literal quote characters, not an
+empty value. See
+[newscache.conf(5)](https://github.com/go-while/NewsCache/blob/main/man/newscache.conf.5.in).
 
 A login **adds** rights to those of the entry.
 
@@ -131,12 +138,17 @@ user:hash:list:read:postto:allow
   `List`, `Read` and `PostTo`.
 - `allow` adds rights (`read,post,debug`). `!read`, `!post` and `!debug`
   remove that one right.
-- The hash is a crypt(3) hash: `openssl passwd -6` (SHA-512) or
-  `openssl passwd -1` (MD5); `htpasswd` hashes work too. Plain-text
-  passwords only with `--enable-plainpass`; even then a hash is checked
-  as a hash, and a locked field (`*`, `!...`) or an empty one never
-  matches. A stored hash that crypt(3) can't use refuses the login and
-  logs an error.
+- Password hashes are checked with the system's `crypt(3)`; supported
+  algorithms vary by platform. For example, `openssl passwd -6` generates
+  SHA-512 crypt where the system supports it. The default Apache
+  `htpasswd` APR1 (`$apr1$`) hashes are not supported by the system
+  `crypt(3)` implementations used with NewsCache. The default build also
+  recognizes legacy unsalted base64 MD5 hashes; these are weak and should
+  not be used for new passwords. With `--without-md5auto`, crypt hashes do
+  not work. Plain-text passwords require `--enable-plainpass`; a locked
+  field (`*`, `!...`) or an empty one never matches. A stored hash that
+  cannot be checked refuses the login and logs an error. See
+  [newscache.conf(5)](https://github.com/go-while/NewsCache/blob/main/man/newscache.conf.5.in).
 - Lines may be of any length.
 
 Example:
@@ -221,7 +233,7 @@ These follow RFC 3977 and RFC 4643 (AUTHINFO).
 | `AUTHINFO PASS` without `AUTHINFO USER` before it, also after a failed `PASS` or a `USER` that was too long (send `AUTHINFO USER` again) | `482` |
 | `AUTHINFO` after a successful login, or where the entry has `Authentication none` | `502` |
 | `AUTHINFO` with wrong syntax or an unknown subcommand | `501` |
-| `AUTHINFO USER`/`PASS` on a plain connection where the entry has `AuthRequiresTLS yes` (from 1.3.23) | `483` |
+| `AUTHINFO USER`/`PASS` on a plain connection where the entry has `AuthRequiresTLS yes` (on `main`) | `483` |
 
 Newsreaders offer a login only after a `480`, so entries that allow a
 login use 480 until the client has logged in. `MODE READER` and
@@ -238,7 +250,7 @@ required login, `POST` only with the post right, `AUTHINFO USER` only
 before a login (and only where the entry has an `Authentication`). With
 `AuthRequiresTLS yes`, a plain connection sees `AUTHINFO` without `USER`.
 
-`AuthRequiresTLS yes` in an entry (from 1.3.23) lets its clients log in
+`AuthRequiresTLS yes` in an entry on `main` lets its clients log in
 only over TLS; see [[TLS for Clients]].
 
 

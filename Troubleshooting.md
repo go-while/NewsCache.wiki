@@ -139,7 +139,8 @@ These changes are on `main` and will be in the next release (see the
   `NiceServer`.
 - **New limits:** `ReadTimeout` (300 s per read or write on an upstream
   connection), `MaxArticleSize` and `MaxPostSize` (1 MiB each). Raise
-  them if you need larger articles.
+  the size limits if you need larger articles. Active-list and range
+  replies have separate whole-reply limits; see [[Upstream Servers and TLS]].
 - **Log and pid file:** only a regular file with one link is written. A
   link there is refused (the log) or left alone with a warning (the pid
   file).
@@ -161,6 +162,9 @@ These changes are on `main` and will be in the next release (see the
   [[TLS for Clients]]). `ListenTo [::1]` now works on hosts without a
   global IPv6 address, and the listening sockets queue up to 128
   connections instead of 4.
+- **Crossposts:** when a posting goes to multiple upstream servers,
+  NewsCache adds missing `Date` and `Injection-Date` along with a shared
+  Message-ID before forwarding or queuing copies.
 
 ### Upgrading from 1.3.21 or older
 
@@ -221,7 +225,7 @@ Most of these date from 2004 (Herbert Straub); details may have changed.
 | [newscache-coredump.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-coredump.txt) | Getting a core dump |
 | [newscache-corrupt-db-files.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-corrupt-db-files.txt) | Damaged spool databases |
 | [newscache-pam.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-pam.txt) | PAM |
-| [newscache-stunnel-ssl.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-stunnel-ssl.txt) | TLS for clients with stunnel (before 1.3.23; now see [[TLS for Clients]]) |
+| [newscache-stunnel-ssl.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-stunnel-ssl.txt) | TLS for clients with stunnel (needed in 1.3.22 and older; on `main` also see [[TLS for Clients]]) |
 
 ## Reporting a bug
 

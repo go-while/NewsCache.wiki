@@ -1,7 +1,8 @@
 # TLS for Clients
 
-From 1.3.23, NewsCache can offer NNTP over TLS to its clients itself, so
-that logins and articles aren't sent in the clear. It does *implicit TLS*:
+On `main` (planned for 1.3.23), NewsCache can offer NNTP over TLS to its
+clients itself, so that logins and articles aren't sent in the clear. It
+does *implicit TLS*:
 TLS from the first byte, usually on port 563 (nntps), which is what
 RFC 8143 recommends. STARTTLS on the plain port is not offered. TLS to the
 upstream servers is a separate setting, see [[Upstream Servers and TLS]].
@@ -77,6 +78,8 @@ See [[Access and Authentication]].
 - The TLS handshake must be done within `ClientTimeout` seconds, at most
   30 (also when `ClientTimeout` is 0): a client that connects and doesn't
   finish it is dropped without a reply.
+- When a client stops reading and a write times out, the session ends;
+  pending output is not repeatedly flushed through further timeouts.
 - When `MaxConnections` is reached, a TLS client is disconnected without
   the `400 too many users` a plain client gets (it would be plain text in
   a TLS connection).
@@ -106,7 +109,7 @@ shows the certificate and then the `200` greeting; type `CAPABILITIES`.
 The log has one line per session with the protocol and cipher, and
 `TLS handshake failed: <reason>` for a client that couldn't connect.
 
-## Before 1.3.23
+## Version 1.3.22 and older
 
 Older versions have no TLS for clients; put a TLS proxy such as haproxy or
 stunnel in front
