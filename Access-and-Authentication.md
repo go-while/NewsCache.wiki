@@ -233,7 +233,7 @@ These follow RFC 3977 and RFC 4643 (AUTHINFO).
 | `AUTHINFO PASS` without `AUTHINFO USER` before it, also after a failed `PASS` or a `USER` that was too long (send `AUTHINFO USER` again) | `482` |
 | `AUTHINFO` after a successful login, or where the entry has `Authentication none` | `502` |
 | `AUTHINFO` with wrong syntax or an unknown subcommand | `501` |
-| `AUTHINFO USER`/`PASS` on a plain connection where the entry has `AuthRequiresTLS yes` (on `main`) | `483` |
+| `AUTHINFO USER`/`PASS` on a plain connection where the entry has `AuthRequiresTLS yes` (from 1.3.23) | `483` |
 
 Newsreaders offer a login only after a `480`, so entries that allow a
 login use 480 until the client has logged in. `MODE READER` and
@@ -250,7 +250,7 @@ required login, `POST` only with the post right, `AUTHINFO USER` only
 before a login (and only where the entry has an `Authentication`). With
 `AuthRequiresTLS yes`, a plain connection sees `AUTHINFO` without `USER`.
 
-`AuthRequiresTLS yes` in an entry on `main` lets its clients log in
+`AuthRequiresTLS yes` in an entry (from 1.3.23) lets its clients log in
 only over TLS; see [[TLS for Clients]].
 
 

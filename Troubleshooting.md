@@ -225,7 +225,7 @@ Most of these date from 2004 (Herbert Straub); details may have changed.
 | [newscache-coredump.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-coredump.txt) | Getting a core dump |
 | [newscache-corrupt-db-files.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-corrupt-db-files.txt) | Damaged spool databases |
 | [newscache-pam.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-pam.txt) | PAM |
-| [newscache-stunnel-ssl.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-stunnel-ssl.txt) | TLS for clients with stunnel (needed in 1.3.22 and older; on `main` also see [[TLS for Clients]]) |
+| [newscache-stunnel-ssl.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-stunnel-ssl.txt) | TLS for clients with stunnel (needed in 1.3.22 and older; from 1.3.23 see [[TLS for Clients]]) |
 
 ## Reporting a bug
 

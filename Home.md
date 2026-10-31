@@ -56,7 +56,7 @@ changes (see the `Unreleased` section of
 | [[Configuration]] | A minimal config, the global options, `NewsServerList` |
 | [[Access and Authentication]] | `AccessList`, rights, logins (auth file, PAM, unix) |
 | [[Upstream Servers and TLS]] | Several upstream servers, group patterns, TLS and certificates |
-| [[TLS for Clients]] | NNTP over TLS for newsreaders on main (port 563), certificates, `AuthRequiresTLS` |
+| [[TLS for Clients]] | NNTP over TLS for newsreaders (port 563, from 1.3.23), certificates, `AuthRequiresTLS` |
 | [[Caching and Large Groups]] | How the cache works, large groups, the message-ID history, cleaning the spool, prefetching |
 | [[NNTP Commands]] | The commands NewsCache answers, and how |
 | [[Troubleshooting]] | Logs, checking the config, common problems, reporting bugs |

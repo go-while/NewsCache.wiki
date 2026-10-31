@@ -1,6 +1,6 @@
 # TLS for Clients
 
-On `main` (planned for 1.3.23), NewsCache can offer NNTP over TLS to its
+From 1.3.23, NewsCache can offer NNTP over TLS to its
 clients itself, so that logins and articles aren't sent in the clear. It
 does *implicit TLS*:
 TLS from the first byte, usually on port 563 (nntps), which is what
