@@ -9,7 +9,7 @@ Everything lives under `SpoolDirectory` (default `/var/cache/newscache`):
 | `.active64` | The active list: every group with its first and last article number, flag and creation time |
 | `.newsgroups` | Group descriptions for `LIST NEWSGROUPS`. NewsCache doesn't fetch them; create the file by hand (see the manual, "Bugs and Misfeatures"). |
 | `a/b/c/.db` | The database of group `a.b.c`: overview records and articles up to about 15 KB |
-| `a/b/c/.art<number>` | Articles bigger than about 15 KB, one file each |
+| `a/b/c/.art<number>` | Articles bigger than about 15 KB, one file each. Written as `.art<number>.tmp`, flushed to the disk and renamed, so the file is either whole or the old one; a `.tmp` that a crash left behind is removed by `newscacheclean` by its age |
 | `.history/0` … `.history/f` | The message-ID history, only with `History on` |
 
 Articles are stored only when a client reads them, and only for servers

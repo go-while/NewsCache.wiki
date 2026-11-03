@@ -126,7 +126,9 @@ WantedBy=multi-user.target
 
 `-n` keeps the daemon in the foreground. `systemctl stop` sends SIGTERM:
 the daemon passes it on to its sessions, which answer their clients
-`400 ... service discontinued` and end at once. `systemctl reload newscache`
+`400 ... service discontinued` and end within about a second, also
+while they wait for the upstream server; after the signal they don't
+retry a command or reconnect to it. `systemctl reload newscache`
 re-reads the configuration (SIGHUP); if the new file has an error, the
 daemon logs it and keeps the old one. After installing a new binary, use
 `systemctl restart`. Under systemd no `PidFile` is needed.

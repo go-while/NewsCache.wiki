@@ -18,6 +18,11 @@ started without `-n` or `-d` points its standard input, output and error
 at `/dev/null`, so such messages are lost then; start it with `-n` to see
 them. Errors in `Username` or `Groupname` go to the log.
 
+Control bytes in a log line (ESC, CR, DEL and the other bytes below
+0x20) are written as `?`: commands, user names, group names and host
+names come from clients and DNS. The same holds for `.headerlog`
+(`--enable-headerlog`), except tabs and line ends.
+
 ## Checking the configuration
 
 ```sh
@@ -165,6 +170,11 @@ These changes are on `main` and will be in the next release (see the
 - **Crossposts:** when a posting goes to multiple upstream servers,
   NewsCache adds missing `Date` and `Injection-Date` along with a shared
   Message-ID before forwarding or queuing copies.
+- **Log lines:** control bytes (below 0x20, and DEL) are written as `?`.
+- **SIGTERM:** a session ends within about a second, also while it waits
+  for the upstream server, and doesn't reconnect after the signal.
+- **Big article files** are written as `.art<number>.tmp` and renamed;
+  `newscacheclean` removes a leftover `.tmp` by its age.
 
 ### Upgrading from 1.3.21 or older
 
@@ -197,13 +207,21 @@ to `name.bad`, logged once, and rebuilt from the upstream server;
 the disk, and that only one NewsCache installation uses the spool. See
 [doc/newscache-corrupt-db-files.txt](https://github.com/go-while/NewsCache/blob/main/doc/newscache-corrupt-db-files.txt).
 
+A big article's file (`.art<number>`) that a crash cut off under an
+older version (its last line has no line end, or there is no empty line
+after the header) is fetched again from the upstream server and written
+anew. If that server no longer has the article, the stored copy is
+served as it is and the log says so. A file cut right after a line end
+in the body can't be told from a whole one.
+
 ### The spool's disk is full
 
 NewsCache keeps answering: articles and overview records it can't store
 are passed on from the upstream server, and the log says what couldn't be
 stored ("cannot store article ...", "cannot grow the file"). Nothing is
-left half written; an article file that couldn't be written completely
-is removed. Up to 1.3.21 a full spool crashed sessions (SIGBUS) and could
+left half written: a big article's file is written under a temporary
+name and renamed only when it is complete, so a failed write keeps the
+old file. Up to 1.3.21 a full spool crashed sessions (SIGBUS) and could
 leave articles cut off. Free space with `newscacheclean`, and keep
 `SpoolSize` well below the file system's size. The databases take the
 disk space of their full size (the history's 16 files about 8 MB).

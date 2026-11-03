@@ -44,7 +44,9 @@ changes (see the `Unreleased` section of
   links in the spool; with `starttls`, the upstream password could go out
   before STARTTLS; a stack overflow with long group patterns.
 - **Robustness:** an upstream server that stops answering no longer
-  hangs sessions; SIGTERM ends idle sessions at once; endless lines and
+  hangs sessions; SIGTERM ends sessions within about a second, without
+  reconnecting upstream; big article files can't be left cut off by a
+  crash; endless lines and
   articles from servers and clients are cut off by limits.
 - **Build:** NewsCache builds on Debian GNU/Hurd.
 
