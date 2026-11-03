@@ -125,8 +125,9 @@ WantedBy=multi-user.target
 ```
 
 `-n` keeps the daemon in the foreground. `systemctl stop` sends SIGTERM:
-the daemon passes it on to its sessions, which answer their clients
-`400 ... service discontinued` and end within about a second, also
+the daemon passes it on to its sessions, which send the reply to the
+command they were running (a post that went to the queue gets its 240),
+then `400 ... service discontinued`, and end within about a second, also
 while they wait for the upstream server; after the signal they don't
 retry a command or reconnect to it. `systemctl reload newscache`
 re-reads the configuration (SIGHUP); if the new file has an error, the
