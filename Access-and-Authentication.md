@@ -56,6 +56,10 @@ connected client gets with `xdebug dump authorization` (needs `debug`).
 | `Read groups` | Groups the client may select and read. |
 | `PostTo groups` | Groups the client may post to. |
 
+Give all three: one that an entry leaves out takes the value of another
+one in the entry (`Read at.*` alone means `List at.*` and `PostTo at.*`
+too).
+
 Group lists are comma-separated; a name may end in `*`, and `!` excludes:
 `*,!alt.binaries.*` is everything except `alt.binaries`. The most specific
 match wins.
@@ -225,7 +229,6 @@ These follow RFC 3977 and RFC 4643 (AUTHINFO).
 | A group or article the client may not read, and a login could help | `480` |
 | The same, but the client is logged in or its entry has no `Authentication` | `502 access denied` |
 | A command the entry doesn't allow, and no login could allow it (`Authentication none`, or after the login) | `502 access denied`; `POST` without the post right gets `440 posting not permitted` (RFC 3977). An unknown command gets `500 What?` |
-
 | `POST`: a group not in `PostTo` | `441` after the article (the only failure reply RFC 3977 allows there); while a login could add the group, the text says "authentication required" |
 | `AUTHINFO USER name` | `381` |
 | `AUTHINFO PASS` with the right password | `281` |

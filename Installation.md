@@ -69,6 +69,9 @@ the built-in path the literal `NONE/etc/newscache.conf`.)
 | `--enable-headerlog` | log the headers of posted articles |
 | `--with-uniquename` | newscacheclean and updatenews log under NewsCache's name (up to 1.3.22 the option had no effect) |
 | `--enable-debug` | verbose debug logging |
+| `--disable-assertions` | build without the internal consistency checks (`assert`; default: enabled) |
+| `--enable-sysv-init` | install an optional SysV init script `newscache` (Linux and GNU/Hurd; default: no) |
+| `--with-initdir=DIR` | where `--enable-sysv-init` puts it (default: `sysconfdir/init.d`) |
 
 `./configure --help` lists all of them. `newscache -o` prints the options a
 binary was built with.
@@ -79,8 +82,8 @@ binary was built with.
 - the manual pages and the info manual (`NewsCache.info`)
 - the samples `newscache.conf-dist` and `newscache.auth-dist` in `sysconfdir`
 
-It installs no configuration, user, service file or spool directory; see
-below.
+It installs no configuration, user, systemd unit or spool directory; see
+below. With `--enable-sysv-init` it also installs the init script.
 
 ## User and directories
 
@@ -97,8 +100,13 @@ start as root.
 echo 'u news - "News user" /var/cache/newscache -' |
     sudo tee /usr/lib/sysusers.d/newscache.conf
 sudo systemd-sysusers
-sudo install -d -o news -g news -m 755 /var/cache/newscache /var/log/newscache
+sudo install -d -o news -g news -m 750 /var/cache/newscache /var/log/newscache
 ```
+
+Mode 0750: the spool holds the cached articles, the overview data and the
+posts waiting to be sent, and NewsCache creates its files there readable
+by others under the usual umask 022. With `--without-syslog`, new log
+files get mode 0640.
 
 ## Running it
 
@@ -163,7 +171,6 @@ nntps stream tcp nowait root /usr/sbin/newscache -t
 | `-t` | inetd mode with TLS on the passed socket (from 1.3.23; needs `TLSCertFile`, `TLSKeyFile`) |
 | `-n` | no fork: run the daemon in the foreground (systemd, containers) |
 | `-d` | don't detach (the same as `-n`) |
-
 | `-p` | print the parsed configuration and exit (passwords hidden) |
 | `-o` | print the configure options; it doesn't read the configuration file, so it works when that is missing or broken (up to 1.3.22 it failed then) |
 | `-f` | print the fully qualified host name NewsCache uses |

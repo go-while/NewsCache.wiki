@@ -17,9 +17,9 @@ post right `POST` isn't, and before a required login most commands get
 | Command | Reply | Notes |
 |---|---|---|
 | greeting | `200 NewsCache <version>, accepting NNRP commands` | `201 ..., posting prohibited` when the client may not post at that moment (also before a login that would add the post right); `400 too many users` above `MaxConnections`; `502` for clients without access |
-| `CAPABILITIES` | `101` | What the client may do now: `VERSION 2`, `IMPLEMENTATION`, and `READER`, `HDR`, `OVER`, `LIST ACTIVE ACTIVE.TIMES EXTENSIONS HEADERS NEWSGROUPS OVERVIEW.FMT` with the read right, `POST` with the post right, `AUTHINFO USER` before a login. Before a required login only `AUTHINFO USER` |
+| `CAPABILITIES` | `101` | What the client may do now: `VERSION 2`, `IMPLEMENTATION`, and `READER`, `HDR`, `OVER`, `LIST ACTIVE ACTIVE.TIMES EXTENSIONS HEADERS NEWSGROUPS OVERVIEW.FMT` with the read right, `POST` with the post right, `AUTHINFO USER` before a login (`AUTHINFO` without `USER` on a plain connection whose entry has `AuthRequiresTLS yes`). Before a required login only `AUTHINFO USER` |
 | `MODE READER` | `200` or `201` | Like the greeting. Accepted for compatibility (also `MODE QUERY`), also before the login; NewsCache is always a reader server |
-| `AUTHINFO USER name` / `AUTHINFO PASS password` | `381`, then `281` | Login, see [[Access and Authentication]]; a failed login `481`, wrong order `482`, after a login or without `Authentication` `502` |
+| `AUTHINFO USER name` / `AUTHINFO PASS password` | `381`, then `281` | Login, see [[Access and Authentication]]; a failed login `481`, wrong order `482`, after a login or without `Authentication` `502`, on a plain connection with `AuthRequiresTLS yes` `483` |
 | `DATE` | `111 yyyymmddhhmmss` | Server time in UTC |
 | `HELP` | `100` | The commands and their arguments |
 | `QUIT` | `205` | |
@@ -64,7 +64,8 @@ gets `480`/`502`.
 | Reply | When |
 |---|---|
 | `500 What?` | Unknown command |
-| `501` | Wrong syntax; `501 Line too long` for a command line of more than about 1020 characters or 256 words (the session goes on) |
+| `501` | Wrong syntax; `501 Line too long` for a command line of more than about 1020 characters or 256 words (the session goes on); `501 invalid message-id` for a message-ID argument that RFC 3977 doesn't allow; `501 NUL in command` |
+| `400` | The session ends: `service timed out!` after `ClientTimeout`, `service discontinued` when the daemon stops, `service discontinued (max passwords retries)` after the third failed login, `service not available` when the spool can't be opened |
 | `480` / `502` / `440` | Not allowed (`440` for `POST`); see [[Access and Authentication]] |
 | `412` | No group selected, or the current group no longer exists (`412 current group no longer exists`) |
 | `420` | No current article |

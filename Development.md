@@ -1,6 +1,6 @@
 # Development
 
-NewsCache is about 17,000 lines of C++ in `src/` (the programs),
+NewsCache is about 18,000 lines of C++ in `src/` (the programs),
 `NServer-0.9.1/` (upstream connections, groups, spool), `NVClasses-0.9.1/`
 (the memory-mapped databases) and `md5lib/`. Contributions are welcome as
 pull requests at <https://github.com/go-while/NewsCache>.
@@ -16,10 +16,11 @@ make check
 
 `make check` runs:
 
-- **C++ unit tests:** `cArticle`, `cNSError`, `cOverviewFmt`,
-  `cNewsgroupFilter`, `cNewsgroupList`, `cActiveDB`, `cHistory`, `cChunk`,
-  `cCorruptDB`, `cLogger` and `cUtil` in `NServer-0.9.1/checks/`, and
-  `cConfig` in `src/`. `cCorruptDB` skips its cases that need a file or
+- **C++ unit tests:** in `NServer-0.9.1/checks/` (`cArticle`,
+  `cActiveDB`, `cHistory`, `cChunk`, `cCorruptDB`, `cObjLock`, `cMD5`,
+  `cReplyBudget` and others; the list is `TESTS` in its `Makefile.am`), and
+  `cConfig`, `cConfigHostname` and `cNewgroupsTime` in `src/`; plus the
+  shell tests `tests/configure-gnutls.sh` and `tests/sysv-init-install.sh`. `cCorruptDB` skips its cases that need a file or
   address space limit where the system doesn't enforce one (GNU/Hurd doesn't
   enforce `RLIMIT_NOFILE`);
 
@@ -105,8 +106,12 @@ tags; releases since 2026 are tagged `1.3.17`, `1.3.18`, … on `main`.
   `fix/<topic>`, with one pull request per finding, so that each one can
   be reviewed, tested and reverted on its own.
 - **Tests:** add a test where possible; ideally it fails without the fix.
-- **NEWS:** add an entry under `Unreleased:` in the same pull request;
-  NEWS is edited only in pull requests to `main`.
+- **NEWS:** a pull request doesn't edit NEWS. It adds its entry as a
+  file `changes/<branch name with / as ->.md` (for example
+  `changes/fix-hostname-buffer.md`), whose first line is the NEWS section
+  (`Bug fixes:`, `Behaviour changes:`, ...), followed by the entry in
+  NEWS's wording. Several open pull requests then don't edit the same
+  lines; see `changes/README.md`.
 - **Merging:** all required checks must pass, and nobody pushes to `main`
   directly (a ruleset enforces it). Force pushes and deleting `main` or
   `trunk` are blocked, and release tags can't be moved.
@@ -125,7 +130,8 @@ and feature ideas from the old TODO list.
 1. **Release branch and pull request:**
    - set the version in `configure.ac` (`AC_INIT`);
    - add a `debian/changelog` entry;
-   - turn the `Unreleased:` section of NEWS into the release's section.
+   - build the release's NEWS section from the files in `changes/` and
+     remove them (`changes/README.md` stays).
 2. **Tarball check:** after the merge, build and check the tarball
    (`make distcheck`).
 3. **Tag:** tag the merge commit on `main` with an annotated tag named

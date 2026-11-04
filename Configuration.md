@@ -81,7 +81,10 @@ Upstream passwords are not printed; each one is replaced by the comment
 
 A running daemon re-reads the file on SIGHUP (`systemctl reload
 newscache`). If the new file has an error, it logs it and keeps the old
-configuration.
+configuration. `Username`, `Groupname`, `PidFile`, `LogDirectory`,
+`ServerType`, `ListenTo`, `TLSListenTo`, `CachePort`, `Hostname` and
+`NiceServer` take effect only on a restart; after SIGHUP the daemon logs a
+notice for each one that changed.
 
 ## Global options
 
@@ -104,7 +107,7 @@ configuration.
 | `Timeouts active descriptions` | `3600 3600` | How long the active list stays valid, in seconds (the second value is for group descriptions, which NewsCache doesn't fetch); 0 to 2147483647. |
 | `MaxArticleSize bytes` | `1048576` | The largest article taken from an upstream server (1024 to 1073741824). A larger one is an error: the client gets `403`, nothing is stored, and the connection to that server is closed. Lines outside articles (status lines, overview records, the active list) may have at most 16 KiB. |
 | `MaxPostSize bytes` | `1048576` | The largest article a client may post (1024 to 1073741824, counted with CRLF line ends). A larger one is read to its end and refused with `441`; the session goes on. |
-| `SpoolDirectory dir` | `/var/cache/newscache` | Where the cache lives. Must be local and writable for `Username`. |
+| `SpoolDirectory dir` | `/var/cache/newscache` | Where the cache lives. Must be local and writable for `Username`; give it mode 0750 (it holds the cached articles and the posts waiting to be sent). |
 | `SpoolSize kbytes` | `1048576` | Size `newscacheclean` keeps the spool under, the message-ID history included. A plain number of KB; values of 1 TB and more work. |
 | `History on\|off` | `off` | Serve message-ID requests from the spool, using a history in `SpoolDirectory/.history`. See [[Caching and Large Groups]]. |
 | `PrefetchFile file` | none | Groups (or wildmat patterns) for `updatenews`. See [[Caching and Large Groups]]. |
@@ -144,7 +147,7 @@ Per-server options:
 | Option | Default | Meaning |
 |---|---|---|
 | `Read list` | | Groups read from this server (comma-separated; `*` at the end of a name matches anything, `!` excludes). |
-| `PostTo list` | | Groups posted through this server. |
+| `PostTo list` | same as `Read` | Groups posted through this server. |
 | `GroupTimeout seconds` | `600` | How long a group's information stays valid before NewsCache asks the server again (0 to 2147483647). |
 | `User`, `Password` | | Login at the upstream server (AUTHINFO), right after connecting (after STARTTLS with `starttls`) and again when the server asks with `480`. `newscache -p` and `XDEBUG` print `# Password set, not shown` instead of the password. |
 | `Options flags` | `cached setpostflag` | See below. |
