@@ -180,7 +180,11 @@ These changes are on `main` and will be in the next release (see the
   longer blocks other sessions' GROUP. Two lock files appear in the spool,
   `.active.refresh` and `.fetch.lock` (no data). While another session
   refreshes the active list, a group that is new upstream answers 411
-  until the refresh is done.
+  until the refresh is done. On a new spool, the first fetch of the
+  active list makes other sessions wait for it, also with several
+  upstream servers, instead of serving part of the list.
+- **Posting flags:** a GROUP no longer turns a moderated (`m`) or
+  read-only (`n`) group into `y` in the active list.
 - **`updatenews -l`** reserves each range of 10000 numbers instead of
   locking the whole group: clients keep reading the group meanwhile.
 
