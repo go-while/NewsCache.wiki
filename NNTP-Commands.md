@@ -92,6 +92,10 @@ connection rather than ending the list as if it were complete.
   plus `:bytes`.
 - An article without the header gets a line with an empty value; a range
   with no articles gets `423`.
+- A folded header is unfolded by removing only the line breaks (RFC 5322
+  2.2.3); the white space around them stays. Each TAB then becomes a
+  space, as in `OVER` (RFC 3977 8.5.2). Up to 1.3.22 a cached article
+  could show a different value than the news server's overview.
 
 `LIST HEADERS MSGID` answers `:` (any header) and `:bytes`;
 `LIST HEADERS RANGE` the overview headers, `:bytes` and `:lines`; without
@@ -101,7 +105,8 @@ an argument, what both forms have.
 
 `XHDR` and `XPAT` (RFC 2980) see the overview fields of every article and
 all headers of articles stored in the spool. The message-ID forms need no
-selected group.
+selected group. Values are unfolded and TABs turned into spaces, as for
+`HDR`.
 
 ## Debugging
 
