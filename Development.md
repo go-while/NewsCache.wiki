@@ -22,7 +22,10 @@ make check
   `cConfig`, `cConfigHostname` and `cNewgroupsTime` in `src/`; plus the
   shell tests `tests/configure-gnutls.sh` and `tests/sysv-init-install.sh`. `cCorruptDB` skips its cases that need a file or
   address space limit where the system doesn't enforce one (GNU/Hurd doesn't
-  enforce `RLIMIT_NOFILE`);
+  enforce `RLIMIT_NOFILE`), and the one that needs fcntl locks per process
+  (on the Hurd they belong to the open file); `cLockDowngrade` skips its
+  check that another process can read once a lock went back from exclusive
+  to shared where fcntl keeps the write lock (GNU/Hurd);
 
 - **end-to-end tests** in `tests/e2e/`, written in Go. They start the
   built `newscache` against a fake upstream server from
