@@ -18,6 +18,32 @@ started without `-n` or `-d` points its standard input, output and error
 at `/dev/null`, so such messages are lost then; start it with `-n` to see
 them. Errors in `Username` or `Groupname` go to the log.
 
+### Log rotation
+
+With `--without-syslog`, SIGHUP makes the daemon open `newscache.log`
+again (as `Username`, so that user must be able to open or create it).
+Sessions started afterwards write to the new file; running ones keep the
+old one until they end. `newscacheclean` and `updatenews` open their log
+at every start. Up to 1.3.22 only `copytruncate` worked, which loses
+lines. A logrotate example (from newscache.conf(5)):
+
+```
+/var/log/newscache/*.log {
+	weekly
+	rotate 8
+	compress
+	delaycompress
+	create 0640 news news
+	postrotate
+		kill -HUP $(cat /run/newscache.pid) 2>/dev/null || true
+	endscript
+}
+```
+
+With `create`, the new file exists before the signal, with the right
+owner. Use the user and group of `Username` and `Groupname`, and the
+`PidFile` of your configuration.
+
 Control bytes in a log line (ESC, CR, DEL and the other bytes below
 0x20) are written as `?`: commands, user names, group names and host
 names come from clients and DNS. The same holds for `.headerlog`

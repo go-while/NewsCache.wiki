@@ -165,7 +165,7 @@ NewsCache then sees the proxy's address, so the `AccessList` must allow it.
 
 | Option | Meaning |
 |---|---|
-| `ConnectTimeout seconds` | Give up connecting after this long (default 0: the system's own timeout, often about two minutes). `updatenews` uses it too. |
+| `ConnectTimeout seconds` | Give up connecting after this long, for each address of the server's name (default 30; 0 leaves it to the system, often about two minutes per address). `updatenews` uses it too. |
 | `ConnectBackoff seconds` | After a failed connect, don't try this server again for this long. |
 | `ReadTimeout seconds` | Give up the connection when the server sends or accepts nothing for this long, on each read and write (default 300; 0 disables this per-I/O timeout). Also over TLS. Some whole replies and TLS handshakes have separate limits below. |
 | `Retries n` | Reconnect this often when the server closes the connection or runs into `ReadTimeout` (default 3). |
