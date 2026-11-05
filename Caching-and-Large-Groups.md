@@ -235,7 +235,9 @@ groups to prefetch.
 
 Postings made while offline are queued in `SpoolDirectory/.artSpool` and
 sent by the next `updatenews` run. They stay there until a news server
-takes them, also when it still can't be reached; only articles the
+takes them, also when it still can't be reached (an article whose server
+is down is kept for the next run, and the others are posted; the log
+says how many were kept); only articles the
 server refuses, and any `updatenews` can't read (too big for the memory),
 go to `.badArticles`, for the administrator. If a posting
 can't be queued (a full disk), the client gets `441` instead of `240`.

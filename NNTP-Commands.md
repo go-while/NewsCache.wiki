@@ -16,7 +16,7 @@ post right `POST` isn't, and before a required login most commands get
 
 | Command | Reply | Notes |
 |---|---|---|
-| greeting | `200 NewsCache <version>, accepting NNRP commands` | `201 ..., posting prohibited` when the client may not post at that moment (also before a login that would add the post right); `400 too many users` above `MaxConnections`; `502` for clients without access |
+| greeting | `200 NewsCache <version>, accepting NNRP commands` | `201 ..., posting prohibited` when the client may not post at that moment (also before a login that would add the post right); `400 too many users` above `MaxConnections`, `400 too many connections from your host` above `MaxConnectionsPerHost`; `502` for clients without access |
 | `CAPABILITIES` | `101` | What the client may do now: `VERSION 2`, `IMPLEMENTATION`, and `READER`, `HDR`, `OVER`, `LIST ACTIVE ACTIVE.TIMES EXTENSIONS HEADERS NEWSGROUPS OVERVIEW.FMT` with the read right, `POST` with the post right, `AUTHINFO USER` before a login (`AUTHINFO` without `USER` on a plain connection whose entry has `AuthRequiresTLS yes`). Before a required login only `AUTHINFO USER` |
 | `MODE READER` | `200` or `201` | Like the greeting. Accepted for compatibility (also `MODE QUERY`), also before the login; NewsCache is always a reader server |
 | `AUTHINFO USER name` / `AUTHINFO PASS password` | `381`, then `281` | Login, see [[Access and Authentication]]; a failed login `481`, wrong order `482`, after a login or without `Authentication` `502`, on a plain connection with `AuthRequiresTLS yes` `483` |

@@ -80,9 +80,9 @@ See [[Access and Authentication]].
   finish it is dropped without a reply.
 - When a client stops reading and a write times out, the session ends;
   pending output is not repeatedly flushed through further timeouts.
-- When `MaxConnections` is reached, a TLS client is disconnected without
-  the `400 too many users` a plain client gets (it would be plain text in
-  a TLS connection).
+- When `MaxConnections` or `MaxConnectionsPerHost` is reached, a TLS
+  client is disconnected without the `400` reply a plain client gets (it
+  would be plain text in a TLS connection).
 - NewsCache doesn't ask clients for certificates; `AUTHINFO` is the login.
 
 ## inetd and systemd sockets
