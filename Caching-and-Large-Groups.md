@@ -168,6 +168,12 @@ Run it regularly: daily from cron, or with a systemd timer (the Debian
 package has `newscacheclean.timer`; FEDORA.md shows one). In a container:
 `docker exec newscache newscacheclean`.
 
+Only one `newscacheclean` runs at a time (from 1.3.23): a second one, as
+cron starts when the first takes long, exits with status 3 and a message.
+The lock is the file `.newscacheclean.lock` in the spool, held while the
+run lasts (not with `-t`). Two runs that overlapped used to remove about
+twice what was needed.
+
 ## Damaged spool files
 
 NewsCache checks the offsets and sizes in a group's `.db` and in
@@ -221,7 +227,10 @@ at.test
   end.
 
 `updatenews` uses each server's `ConnectTimeout`. When its spool can't be
-created or written, it logs the error and exits with status 1. A configured
+created or written, it logs the error and exits with status 1. Only one
+`updatenews` that prefetches (`-g` or `-o`) runs at a time: a second one
+exits with status 3 and a message, before it connects (the lock is
+`.updatenews.lock` in the spool). `updatenews -a` alone doesn't take it. A configured
 `PrefetchFile` that cannot be opened, or is a directory or FIFO, also
 causes an error and a nonzero exit. An empty file or `/dev/null` means no
 groups to prefetch.

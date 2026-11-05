@@ -39,7 +39,10 @@ AccessList {
   - a plain address, which means exactly that host (`Client 10.1.2.3`);
   - a host name (exact match, `news.example.org`) or a domain suffix
     starting with a dot (`.example.org`), matched against the client's
-    host name;
+    host name. The lookup of that name takes at most 10 seconds (or
+    `ClientTimeout`, if shorter); after that the client goes by its
+    address, and the log says so (up to 1.3.22 a reverse zone that
+    didn't answer held the session a minute and more);
   - `stdin`: the client of an inetd session (`newscache -i`).
 - IPv4 clients of the dual-stack listener (`ListenTo DEFAULT`) are matched
   by their plain IPv4 address.
