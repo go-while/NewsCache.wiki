@@ -150,7 +150,7 @@ Per-server options:
 | `Read list` | | Groups read from this server (comma-separated; `*` at the end of a name matches anything, `!` excludes). |
 | `PostTo list` | same as `Read` | Groups posted through this server. |
 | `GroupTimeout seconds` | `600` | How long a group's information stays valid before NewsCache asks the server again (0 to 2147483647). |
-| `User`, `Password` | | Login at the upstream server (AUTHINFO), right after connecting (after STARTTLS with `starttls`) and again when the server asks with `480`. `newscache -p` and `XDEBUG` print `# Password set, not shown` instead of the password. |
+| `User`, `Password` | | Login at the upstream server (AUTHINFO), right after connecting (after STARTTLS with `starttls`) and again when the server asks with `480` (on a new connection with `compress`). `newscache -p` and `XDEBUG` print `# Password set, not shown` instead of the password. |
 | `Options flags` | `cached setpostflag` | See below. |
 | `TLSCAFile file` | system trust store | CA certificates for this server's TLS certificate. |
 | `BindFrom address` | | Local address for connections to this server (numeric only). |
@@ -175,6 +175,7 @@ top level of the file they are an error.
 | `ssl` | TLS from the start of the connection (usually port 563). |
 | `starttls` | Plain connection, then STARTTLS (usually port 119); never falls back to plain text. |
 | `noverify` | With `ssl`/`starttls`: don't verify the server's certificate (logged as a warning). |
+| `compress` | COMPRESS DEFLATE (RFC 8054) after STARTTLS, the login and MODE READER: the connection is compressed both ways. A server that refuses it is used without (a notice is logged). Needs a build with zlib; see [[Upstream Servers and TLS]]. |
 | `dontgenmsgid` | NewsCache gives a posted article without a Message-ID one of its own (see `Hostname`). With `dontgenmsgid`, an article that goes only to this server is passed on without one, and the server makes it. An article for several servers always gets one; missing `Date` and `Injection-Date` are also added once so all copies match. |
 
 TLS details are on [[Upstream Servers and TLS]].

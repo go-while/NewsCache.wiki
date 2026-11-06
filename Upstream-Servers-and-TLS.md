@@ -95,6 +95,9 @@ to the server without its arguments. Up to 1.3.21 the password was logged at lev
 syslog's news facility, which Debian's rsyslog also writes to
 `/var/log/syslog`, or in `newscache.log`): check old logs, and change the
 password if others could read them.
+With `Options compress`, a `480` on the compressed connection opens a new
+connection instead, which logs in before it compresses: RFC 8054 forbids
+`AUTHINFO` after `COMPRESS`.
 `newscache -p` and `xdebug dump configuration` don't show the password;
 they print `# Password set, not shown` instead. Keep the configuration
 file readable only for root and the news group:
@@ -102,6 +105,34 @@ file readable only for root and the news group:
 ```sh
 chown root:news /etc/newscache.conf
 chmod 0640 /etc/newscache.conf
+```
+
+## Compression
+
+`Options compress` turns on COMPRESS DEFLATE (RFC 8054). After STARTTLS,
+the login and `MODE READER`, NewsCache sends `COMPRESS DEFLATE`; from the
+server's `206` on, everything is compressed both ways (raw DEFLATE, each
+command flushed), so articles, overview data and the active list come in a
+fraction of their size. With TLS, data is compressed first, then encrypted.
+
+- A server that answers anything else (`403`, `500` from one that doesn't
+  know COMPRESS) is used without compression; the log has a notice
+  `refused COMPRESS DEFLATE: <reply>`.
+- Invalid compressed data, or more than 64 KiB of it without any content,
+  closes the connection; the log says `compressed data: <reason>`.
+- It needs a build with zlib (`--with-zlib`, the default when zlib is found;
+  `newscache -o` lists `--with-zlib`). Without it, `compress` logs a
+  warning and the connection is not compressed.
+- With `ssl` or `starttls`, the size of compressed data can tell someone
+  watching the connection something about it (RFC 8054 section 7), which
+  is why it is off by default. The login is never compressed.
+
+```
+Server news.example.com nntp {
+    Read *
+    PostTo *
+    Options compress
+}
 ```
 
 ## TLS

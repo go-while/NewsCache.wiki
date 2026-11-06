@@ -129,6 +129,7 @@ with a bare LF, which strict clients refuse).
   transit server), `NEWNEWS`, `XGTITLE`.
 - Client-side `STARTTLS` on the plain NNTP port. Implicit TLS from the
   first byte is supported; see [[TLS for Clients]].
-- `COMPRESS`.
+- `COMPRESS` from clients. (NewsCache can compress its own connections to
+  the news server: `Options compress`, see [[Upstream Servers and TLS]].)
 
 Unknown commands get `500 What?`.

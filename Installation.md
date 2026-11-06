@@ -13,11 +13,13 @@ configurations let **no client** in until you allow one.
 
 | System | Packages |
 |---|---|
-| Debian, Ubuntu | `build-essential autoconf automake texinfo libgnutls28-dev libpam0g-dev libcrypt-dev` |
-| Fedora | `gcc-c++ make autoconf automake libtool gnutls-devel pam-devel libxcrypt-devel texinfo` (and `redhat-rpm-config` for Fedora's compiler flags) |
-| Alpine | `build-base autoconf automake texinfo gnutls-dev linux-pam-dev` |
-| FreeBSD | `autoconf automake gmake texinfo gnutls` (build with `gmake`) |
-| macOS (Homebrew) | `autoconf automake texinfo gnutls` |
+| Debian, Ubuntu | `build-essential autoconf automake texinfo libgnutls28-dev libpam0g-dev libcrypt-dev zlib1g-dev` |
+| Fedora | `gcc-c++ make autoconf automake libtool gnutls-devel pam-devel libxcrypt-devel zlib-devel texinfo` (and `redhat-rpm-config` for Fedora's compiler flags) |
+| Alpine | `build-base autoconf automake texinfo gnutls-dev linux-pam-dev zlib-dev` |
+| FreeBSD | `autoconf automake gmake texinfo gnutls` (build with `gmake`; zlib is in the base system) |
+| macOS (Homebrew) | `autoconf automake texinfo gnutls` (zlib comes with macOS) |
+
+GnuTLS, PAM and zlib are optional (zlib only for `Options compress`).
 | Debian GNU/Hurd | as for Debian, and install `libcrypt-dev` yourself: `libc0.3-dev` doesn't pull it in, and without it the link fails at `crypt` |
 
 - GnuTLS is optional; it is needed for TLS connections to upstream servers
@@ -61,6 +63,7 @@ the built-in path the literal `NONE/etc/newscache.conf`.)
 | Option | Effect |
 |---|---|
 | `--with-gnutls` / `--without-gnutls` | TLS to upstream servers and for clients (default: yes, if GnuTLS is found) |
+| `--with-zlib` / `--without-zlib` | COMPRESS DEFLATE to upstream servers, `Options compress` (default: yes, if zlib is found) |
 | `--with-pam[=service]` / `--without-pam` | `Authentication pam` (default: no; PAM service name `newscache`). `--without-pam` needs no PAM headers; `--with-pam=` with an empty name is an error |
 | `--with-shadow` | shadow password support for `Authentication unix` (default: auto, on where `shadow.h` exists) |
 | `--with-syslog` / `--without-syslog` | log to syslog (default) or to files in `LogDirectory` |
