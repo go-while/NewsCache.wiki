@@ -28,7 +28,7 @@ post right `POST` isn't, and before a required login most commands get
 
 | Command | Reply | Notes |
 |---|---|---|
-| `GROUP name` | `211 count first last name` | `411` only for a group that doesn't exist; `403` when the upstream server fails for a group the spool doesn't know yet; `480`/`502` if the client may not read it |
+| `GROUP name` | `211 count first last name` | `411` only for a group that doesn't exist, or whose name isn't a newsgroup name (a `/` or an empty component, as in `a/b` or `a..b`); `403` when the upstream server fails for a group the spool doesn't know yet; `480`/`502` if the client may not read it |
 | `LISTGROUP [name [range]]` | `211 count first last name`, then the numbers | Requests adaptive ranges upstream and passes each list on as it arrives; see [[Caching and Large Groups]]. The read check comes before the group is selected. `411`/`403` as for `GROUP`; without a name, `412` when no group is selected or the current group no longer exists |
 | `LIST [ACTIVE [wildmat]]` | `215` | Groups in the client's `List`; a wildmat only narrows it |
 | `LIST ACTIVE.TIMES [wildmat]` | `215` | Local first-seen times, not upstream creation times; the creator is `news` |

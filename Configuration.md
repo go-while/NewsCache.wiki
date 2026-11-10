@@ -147,7 +147,7 @@ Per-server options:
 
 | Option | Default | Meaning |
 |---|---|---|
-| `Read list` | | Groups read from this server (comma-separated; `*` at the end of a name matches anything, `!` excludes). |
+| `Read list` | | Groups read from this server (comma-separated names; a name may end in `*`, which matches the rest of the name, and start with `!` to exclude; not full wildmat; the longest match wins, see [[Upstream Servers and TLS]]). |
 | `PostTo list` | same as `Read` | Groups posted through this server. |
 | `GroupTimeout seconds` | `600` | How long a group's information stays valid before NewsCache asks the server again (0 to 2147483647). |
 | `User`, `Password` | | Login at the upstream server (AUTHINFO), right after connecting (after STARTTLS with `starttls`) and again when the server asks with `480` (on a new connection with `compress`). `newscache -p` and `XDEBUG` print `# Password set, not shown` instead of the password. |

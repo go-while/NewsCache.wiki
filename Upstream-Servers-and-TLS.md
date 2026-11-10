@@ -58,7 +58,16 @@ NewsServerList {
 ```
 
 - The `Read` list of a server is also sent to it as `LIST ACTIVE`
-  patterns, so narrow lists save bandwidth.
+  patterns (one command per name), so narrow lists save bandwidth. If the
+  server refuses a pattern, NewsCache asks for the whole list once. Either
+  way each server's active list keeps only the groups that `GROUP` takes
+  from that server: the longest matching `Read` name wins, and the first
+  server on a tie.
+- `Read` and `PostTo` are not full wildmat patterns: a name may end in
+  `*` and start with `!`; a `*` anywhere matches the rest of the name
+  (`*.answers` matches every group), and `?` and `[...]` are taken
+  literally. With `Read *` on one server and `Read comp.*` on another,
+  `comp.lang.c` comes from the second.
 - A posting to groups of several servers is sent to each of them;
   before sending or queuing any copy, NewsCache adds any missing
   `Message-ID`, `Date` and `Injection-Date` fields, so all copies have
@@ -118,8 +127,11 @@ fraction of their size. With TLS, data is compressed first, then encrypted.
 - A server that answers anything else (`403`, `500` from one that doesn't
   know COMPRESS) is used without compression; the log has a notice
   `refused COMPRESS DEFLATE: <reply>`.
-- Invalid compressed data, or more than 64 KiB of it without any content,
-  closes the connection; the log says `compressed data: <reason>`.
+- Invalid compressed data closes the connection; the log says
+  `compressed data: <reason>`. A server that sends compressed data
+  without any content for ever (empty blocks) ends the connection after
+  `ReadTimeout`, as one that sends nothing; empty blocks before a valid
+  reply do no harm.
 - It needs a build with zlib (`--with-zlib`, the default when zlib is found;
   `newscache -o` lists `--with-zlib`). Without it, `compress` logs a
   warning and the connection is not compressed.

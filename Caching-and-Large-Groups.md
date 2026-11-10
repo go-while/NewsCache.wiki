@@ -58,6 +58,18 @@ frontends lag behind), only the cached articles above it are dropped.
   dense group, increasing up to 100000000 numbers across gaps. If no
   number reaches the client for five minutes, the command fails. Each
   upstream reply also has its own limits; see [[Upstream Servers and TLS]].
+- `XOVER`, `OVER`, `XHDR`, `XPAT` and `HDR` fetch the records below the
+  index 10000 numbers at a time too, and `NEXT` and `LAST` look at one
+  number after the other. After 160000 numbers in a row without an
+  article they ask the upstream server where the next (or previous)
+  article is, with `LISTGROUP` in growing steps as above: a gap of
+  10000000000 empty numbers takes about 120 requests. These commands give
+  up when they have found no article for five minutes. A connection the
+  client reset (in inetd mode, a pipe it closed) ends them at once; a
+  client that only closed its sending side may still read the reply, so
+  for it the five minutes apply. The client gets `403`, or the connection
+  is closed if part of a list was sent. Without `LISTGROUP` (or when the
+  server refuses it) the steps go one by one, within the same limit.
 - `LimitGroupSize n` (per server) still exists: clients then see only the
   newest `n` article numbers of each group. It is no longer needed to make
   large groups work.
