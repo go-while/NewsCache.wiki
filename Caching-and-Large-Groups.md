@@ -158,6 +158,12 @@ access, removes outdated article files first and then the least recently
 used entries until the spool is below `SpoolSize` (in KB). The
 message-ID history counts toward `SpoolSize` (see above).
 
+Article files in a group directory without a `.db` (left when the
+database was removed while a session still stored an article, or moved
+aside as corrupt) can't be reached by any session: from 1.3.23 they are
+counted and removed first. If a session starts a new database there in
+the meantime, its files are kept.
+
 `newscacheclean` doesn't follow symbolic links in the spool, neither to
 directories nor to files: what they point to is not counted and not
 removed. It runs with the priority increment `NiceClean` (default 3).
