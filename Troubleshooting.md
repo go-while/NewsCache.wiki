@@ -113,8 +113,12 @@ gets `481`.
   shows PAM's error with a hint. Use a user file or a PAM module that
   works without root. See
   [Access and Authentication](Access-and-Authentication#unix-and-pam-local-accounts-dont-work).
-- **The delay:** each failed login waits `AuthFailureDelay` (at most
-  1 s), and after three failures the connection is closed.
+- **Too short:** a user name or password shorter than `AuthMinLength`
+  (default 10 bytes, from 1.3.23) is refused with `481`, even with the
+  right password. Give the user a longer name and password, or set
+  `AuthMinLength 0` to keep the short ones.
+- **The delay:** failed logins wait 1, 2 and 4 s (`AuthFailureDelay`, 0
+  turns it off), and after three failures the connection is closed.
 - **MD5 hashes on big-endian hosts** (s390x, ppc64, ...) never matched up
   to 1.3.22; fixed after 1.3.22.
 
@@ -184,8 +188,10 @@ These changes are on `main` and will be in the next release (see the
 - **Logins:** after a failed `AUTHINFO PASS`, send `AUTHINFO USER` again
   (a second `PASS` gets `482`). A command the client may not use, where a
   login can't help, gets `502` (`440` for `POST`) instead of `500`.
-- **Failed logins** wait at most 1 s, the same each time
-  (`AuthFailureDelay` above 1 counts as 1; it was 15, 30, 45 s).
+- **Failed logins** wait 1, 2 and 4 s in a connection, then it is
+  closed (`AuthFailureDelay` above 1 counts as 1, 0 turns the wait off;
+  it was 15, 30, 45 s). User names and passwords shorter than 10 bytes
+  are refused (`AuthMinLength`, default 10; set it to 0 to keep them).
 - **Building:** a plain `./configure` uses `/usr/local/etc` instead of
   `NONE/etc`; `--without-pam`, `--with-md5auto` and `--with-uniquename`
   work as documented.

@@ -139,8 +139,12 @@ user:hash:list:read:postto:allow
 ```
 
 - Only `user:hash` is required. Missing fields at the end add nothing,
-  like empty ones: `alice:$6$...` checks the login only, and the client
-  keeps the rights of its entry.
+  like empty ones: `alice-reader:$6$...` checks the login only, and the
+  client keeps the rights of its entry.
+- User names and passwords must have at least 10 bytes (`AuthMinLength`,
+  default 10, from 1.3.23): a shorter one is refused with `481` and
+  counts as a failed login. Set `AuthMinLength 0` only to keep short ones
+  that already exist.
 - `list`, `read`, `postto` are group lists that are added to the entry's
   `List`, `Read` and `PostTo`.
 - `allow` adds rights (`read,post,debug`). `!read`, `!post` and `!debug`
@@ -161,8 +165,8 @@ user:hash:list:read:postto:allow
 Example:
 
 ```
-alice:$6$xyz...:*:*:*:read,post
-bob:$1$abc...:*:de.*:de.*:read
+alice-reader:$6$xyz...:*:*:*:read,post
+bob-reader-de:$1$abc...:*:de.*:de.*:read
 ```
 
 NewsCache reads the file at login, **after** it has switched to its
@@ -180,7 +184,7 @@ but without the password. `name` is a user, `@group` (a group the user is
 a member of) or `*` (every user):
 
 ```
-hugo:at.test:at.test:at.test:post
+hugo-reader:at.test:at.test:at.test:post
 @mygroup:de.*:de.*:de.*:post
 *:us.*:us.*::
 ```
@@ -208,13 +212,29 @@ NewsCache as root to get around this is not recommended.
 
 ### Failed logins
 
-After a failed `AUTHINFO PASS`, NewsCache waits `AuthFailureDelay` seconds
-(0 or 1, default 1; larger values from older configs count as 1), the same
-after each failure, then answers `481`. (Up to 1.3.22 the delay was
-multiplied by the number of failures: 15, 30 and 45 s by default.) After a
-failed `PASS`, send `AUTHINFO USER` again. Malformed `auth...` commands are
-logged with their command word only, never with a password. After the third failure it answers `400 ... service
-discontinued` and closes the connection, whatever the `LogStyle`.
+A failed `AUTHINFO PASS` is answered with `481` after 1 second the first
+time in a connection, after 2 seconds the second time and after 4 seconds
+the third time; then NewsCache answers `400 ... service discontinued (max
+passwords retries)` and closes the connection, whatever the `LogStyle`
+(from 1.3.23). A successful login is answered at once. The count is per
+connection: a client that connects again starts at 1 second.
+`AuthFailureDelay 0` turns the wait off (every `481` comes at once, and the
+connection is still closed after the third failure); any other value, up
+to 3600 for older configs, works like the default 1. (Up to 1.3.22 the
+delay was the value times the number of failures: 15, 30 and 45 s by
+default.)
+
+A user name or password shorter than `AuthMinLength` (default 10 bytes) is
+refused with `481` when `AUTHINFO PASS` arrives, after the same wait,
+without a password check, a lookup or a PAM call; it counts as a failed
+login. `AUTHINFO USER` is answered with `381` as before.
+
+NewsCache does no dummy password check for an unknown user or a locked
+password field, so the time of a `481` may tell whether a user name
+exists. Use user names and passwords of at least 10 bytes.
+
+After a failed `PASS`, send `AUTHINFO USER` again. Malformed `auth...`
+commands are logged with their command word only, never with a password.
 
 The log names the account of a successful login ("authenticated as
 <user>", level notice). Passwords are not logged, and the client's
@@ -235,7 +255,7 @@ These follow RFC 3977 and RFC 4643 (AUTHINFO).
 | `POST`: a group not in `PostTo` | `441` after the article (the only failure reply RFC 3977 allows there); while a login could add the group, the text says "authentication required" |
 | `AUTHINFO USER name` | `381` |
 | `AUTHINFO PASS` with the right password | `281` |
-| A failed login: wrong password, unknown user, a stored hash that can't be checked, a refusal by PAM, a name or password over 511 characters | `481` |
+| A failed login: wrong password, unknown user, a stored hash that can't be checked, a refusal by PAM, a name or password over 511 characters or shorter than `AuthMinLength` | `481` |
 | `AUTHINFO PASS` without `AUTHINFO USER` before it, also after a failed `PASS` or a `USER` that was too long (send `AUTHINFO USER` again) | `482` |
 | `AUTHINFO` after a successful login, or where the entry has `Authentication none` | `502` |
 | `AUTHINFO` with wrong syntax or an unknown subcommand | `501` |
