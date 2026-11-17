@@ -241,6 +241,24 @@ the standard overview format.
   is not marked fresh, and its upstream connection is closed rather than
   reused. An incomplete combined active list is retried after at most 60
   seconds (sooner if its configured timeout is shorter).
+- On a fresh cache, when no server gives an active list (each refuses
+  `LIST ACTIVE` or can't be reached), clients get `403` for `LIST
+  ACTIVE`, `LIST ACTIVE.TIMES` and `NEWGROUPS` instead of an empty list.
+  The failure's time is kept in `SpoolDirectory/.active.refresh`, so no
+  session asks the servers again within the same retry time; with
+  several `Read` patterns, a server counts only once every pattern's
+  list has come.
+- A reply that doesn't fit the command puts NewsCache's next command out
+  of step if its rest is read as the next reply. So NewsCache closes the
+  connection (and the next command opens a new one) when a reply leaves
+  more data behind than the command expects (a block after a status line
+  that announced none, a status line longer than 16 KiB), and when a
+  command gets a positive reply (`1xx` to `3xx`) it didn't expect, whose
+  block it can't frame. A `4xx` or `5xx` reply is one line and keeps the
+  connection. `OVER` still falls back to `XOVER`; an odd reply to
+  `LISTGROUP` switches `LISTGROUP` off for that session (the overview
+  records are used). The log says `sent more than its reply` or
+  `answered <code>, not a reply to the command`.
 - A client's `LISTGROUP` is split into adaptive upstream steps; a command
   that has delivered no number to the client for five minutes fails.
   See [[Caching and Large Groups]].

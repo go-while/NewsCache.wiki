@@ -155,6 +155,15 @@ The active list is cached for the first `Timeouts` value. After changing
 the servers' `Read` lists, remove `SpoolDirectory/.active64` or run
 `updatenews -a`.
 
+### LIST answers `403 the news server gave no active list` on a new cache
+
+NewsCache has no active list yet (a new or emptied spool), and no news
+server gave one: each refused `LIST ACTIVE` (for example `502` for a
+login that isn't allowed to list) or couldn't be reached. The log says
+which server failed. NewsCache asks again after 60 seconds (or the first
+`Timeouts` value if that is shorter); `updatenews -a` asks at once.
+`GROUP` and articles still work meanwhile.
+
 ### Upgrading from 1.3.22
 
 These changes are on `main` and will be in the next release (see the
@@ -172,6 +181,9 @@ These changes are on `main` and will be in the next release (see the
   restarting.
 - **`NiceClean`:** `newscacheclean` now uses it (default 3) instead of
   `NiceServer`.
+- **No active list yet:** when no news server gives the first active
+  list, `LIST ACTIVE`, `LIST ACTIVE.TIMES` and `NEWGROUPS` answer `403`
+  instead of an empty list (see above).
 - **New limits:** `ReadTimeout` (300 s per read or write on an upstream
   connection), `MaxArticleSize` and `MaxPostSize` (1 MiB each). Raise
   the size limits if you need larger articles. Active-list and range

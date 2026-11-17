@@ -11,7 +11,7 @@ Everything lives under `SpoolDirectory` (default `/var/cache/newscache`):
 | `a/b/c/.db` | The database of group `a.b.c`: overview records and articles up to about 15 KB |
 | `a/b/c/.art<number>` | Articles bigger than about 15 KB, one file each. Written as `.art<number>.tmp`, flushed to the disk and renamed, so the file is either whole or the old one; a `.tmp` that a crash left behind is removed by `newscacheclean` by its age |
 | `.history/0` … `.history/f` | The message-ID history, only with `History on` |
-| `.active.refresh`, `.fetch.lock` | Lock files, no data: only one session at a time fetches the active list, or a range of 10000 numbers of a group's overview, from the upstream server; the others serve what the spool holds meanwhile. Backups can skip them, `newscacheclean` leaves them alone |
+| `.active.refresh`, `.fetch.lock` | Lock files: only one session at a time fetches the active list, or a range of 10000 numbers of a group's overview, from the upstream server; the others serve what the spool holds meanwhile. `.active.refresh` also holds the time of the last try that got no first active list from any server (see [[Upstream Servers and TLS]]). Backups can skip them, `newscacheclean` leaves them alone |
 
 Articles are stored only when a client reads them, and only for servers
 with `Options cached` (the default). `Options not-cached` passes a

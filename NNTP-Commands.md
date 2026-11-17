@@ -30,13 +30,13 @@ post right `POST` isn't, and before a required login most commands get
 |---|---|---|
 | `GROUP name` | `211 count first last name` | `411` only for a group that doesn't exist, or whose name isn't a newsgroup name (a `/` or an empty component, as in `a/b` or `a..b`); `403` when the upstream server fails for a group the spool doesn't know yet; `480`/`502` if the client may not read it |
 | `LISTGROUP [name [range]]` | `211 count first last name`, then the numbers | Requests adaptive ranges upstream and passes each list on as it arrives; see [[Caching and Large Groups]]. The read check comes before the group is selected. `411`/`403` as for `GROUP`; without a name, `412` when no group is selected or the current group no longer exists |
-| `LIST [ACTIVE [wildmat]]` | `215` | Groups in the client's `List`; a wildmat only narrows it |
-| `LIST ACTIVE.TIMES [wildmat]` | `215` | Local first-seen times, not upstream creation times; the creator is `news` |
+| `LIST [ACTIVE [wildmat]]` | `215` | Groups in the client's `List`; a wildmat only narrows it. `403 the news server gave no active list, try again later` when the cache has no active list yet and no news server gave one (it refused `LIST ACTIVE` or couldn't be reached); NewsCache asks again after 60 s, or the first `Timeouts` value if that is shorter |
+| `LIST ACTIVE.TIMES [wildmat]` | `215` | Local first-seen times, not upstream creation times; the creator is `news`. `403` as for `LIST ACTIVE` when there is no active list yet |
 | `LIST NEWSGROUPS [wildmat]` | `215` | Descriptions from `SpoolDirectory/.newsgroups`, which you create yourself; only groups in the client's `List` (and matching the wildmat) |
 | `LIST OVERVIEW.FMT` | `215` | NewsCache's overview format; byte and line counts are `:bytes` and `:lines` |
 | `LIST HEADERS [MSGID\|RANGE]` | `215` | Fields `HDR` can return (below) |
 | `LIST EXTENSIONS` | `202` | Old-style extension list (`over`, `pat`, `authinfo user`) |
-| `NEWGROUPS date time [GMT]` | `231` | Groups first seen by NewsCache since then, in `LIST ACTIVE` format (`group high low status`); this is not the upstream creation time |
+| `NEWGROUPS date time [GMT]` | `231` | Groups first seen by NewsCache since then, in `LIST ACTIVE` format (`group high low status`); this is not the upstream creation time. `403` as for `LIST ACTIVE` when there is no active list yet |
 
 ## Articles
 
