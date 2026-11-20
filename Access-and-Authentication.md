@@ -69,8 +69,9 @@ match wins.
 
 `Read` is enforced everywhere: `GROUP`, `LISTGROUP`, and the message-ID
 forms of `ARTICLE`, `HEAD`, `BODY`, `STAT`, `HDR`, `XHDR` and `XPAT` (an
-article fetched by message-ID must be in at least one group the client may
-read, judged by its `Newsgroups` header). A post is refused if any of its
+article the spool holds in a group the client may read is served as by
+number there; otherwise the article must be in at least one group the
+client may read, judged by its `Newsgroups` header). A post is refused if any of its
 groups is not in `PostTo`. The names in the `Newsgroups` header are
 separated by commas, with optional blanks or tabs around them; a name with
 white space in it is refused with `441 invalid Newsgroups header`.

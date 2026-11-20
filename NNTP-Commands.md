@@ -55,9 +55,10 @@ trailing characters or one that doesn't fit gets `501`.
 | `POST` | `340`, then `240` | After the article only `240` or `441`: `441` for an invalid article, an invalid `Newsgroups` header, a group not in `PostTo`, an article larger than `MaxPostSize` or cut off before the final `.`, and a post that failed. Without the post right, `POST` itself gets `480` if a login could add it, otherwise `440` |
 
 By message-ID, articles come from the upstream server, or from the spool
-with `History on` (see [[Caching and Large Groups]]). In both cases the
-client must be allowed to read at least one of the article's groups, or it
-gets `480`/`502`.
+with `History on` (see [[Caching and Large Groups]]). An article the spool
+holds in a group the client may read is served; otherwise the client must
+be allowed to read at least one of the groups in its `Newsgroups` header,
+or it gets `480`/`502`.
 
 ### Error replies
 

@@ -120,10 +120,11 @@ forms of `XHDR`, `XPAT` and `HDR`:
   record, so an article crossposted to several groups is fetched once;
 - otherwise go to the upstream server by message-ID.
 
-The client's `Read` list applies as always: an article is served if the
-client may read one of the groups in its `Newsgroups` header, and it is
-never fetched by number into a group the client may not read (it comes by
-message-ID then).
+The client's `Read` list applies as always: an article the spool holds in a
+group the client may read is served, as it would be by number there;
+otherwise it is served if the client may read one of the groups in its
+`Newsgroups` header. It is never fetched by number into a group the client
+may not read (it comes by message-ID then).
 
 The history is filled when overview records and articles are stored, and
 when an article is read from the spool, so a spool of an older version
