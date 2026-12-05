@@ -275,8 +275,8 @@ connection. While NewsCache sets up a connection:
   and five minutes. Each `OVER` or `LISTGROUP` reply is limited to the
   number of lines in its requested range and two minutes. All the `OVER`
   replies for one range of 10000 numbers share one budget, however many
-  requests it takes: twice its numbers plus 16 records, 16385 bytes per
-  number, and five minutes (log: `upstream overview chunk limit exceeded`
+  requests it takes: twice its numbers plus 16 records, 16385 bytes for
+  each of its numbers plus 16, and five minutes (log: `upstream overview chunk limit exceeded`
   or `deadline`); the records that came before are kept. These are
   whole-reply limits, independent of `ReadTimeout`. An incomplete reply
   is not marked fresh, and its upstream connection is closed rather than
