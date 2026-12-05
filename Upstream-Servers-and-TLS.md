@@ -73,6 +73,11 @@ NewsServerList {
   `Message-ID`, `Date` and `Injection-Date` fields, so all copies have
   the same values. Existing fields are preserved. For a single server,
   NewsCache does not add the dates; the injecting server handles them.
+- An article asked for by message-ID comes from the server that has it:
+  when one answers with another message-ID or a temporary error, NewsCache
+  asks the next one. The client gets `430` only when every server says
+  the article doesn't exist, and `403` when none supplied it after a
+  failure.
 - After changing the servers or their `Read` lists, remove the active
   database (`SpoolDirectory/.active64`) or run `updatenews -a`, so the
   group list is fetched again.
@@ -224,11 +229,43 @@ A reply of `400` from the server counts as a closed connection, and the
 command is sent again on a new one. A `503` ("feature not supported" in
 RFC 3977) is an ordinary reply, unless the server has closed the
 connection behind it, as old INN versions do with `503 Timeout` on an idle
-connection. A server that answers `LIST OVERVIEW.FMT` with an error gets
-the standard overview format.
+connection. While NewsCache sets up a connection:
+
+- A close (or a status line that doesn't arrive in time) at `MODE READER`,
+  `STARTTLS`, `AUTHINFO`, `COMPRESS` or `LIST OVERVIEW.FMT` makes a new
+  connection, up to `Retries` times, as a close at the greeting does. A
+  refused login or `STARTTLS` fails at once.
+- `MODE READER` answered `400`, or `503` with the connection closed behind
+  it, counts as a closed connection. `500`, `501`, `503` on a connection that
+  stays open, or an unexpected positive reply turn `MODE READER` off for that server for the rest of the process;
+  other refusals (`403`, `502`, `480` without a login) give up that
+  connection only. With `Options starttls`, a `483` leaves `MODE READER`
+  out on that connection.
+- A server that answers `LIST OVERVIEW.FMT` with an error gets the
+  standard overview format for that connection; the next connection asks
+  again (only `500`, `501` or an unexpected positive reply turn it off).
+- These refusals are logged once per process.
 
 ### Limits and failures
 
+- A status line (the greeting, the first line of a reply, the reply to a
+  posted article) must arrive whole within `ReadTimeout` + 60 seconds,
+  however slowly its bytes come (with `ReadTimeout 0` there is no such
+  limit); then the connection is closed and the command is tried again
+  (`Retries`) or the client gets `403` (a post is queued instead, see
+  below).
+- A refusal of `OVER` and then `XOVER` (`403`, `480` without a login, a
+  rate limit) fails only that request. `OVER` or `XOVER` is turned off for
+  the process only on `500`, `501` or `503` (without a close) or a positive
+  reply other than `224`. A server that always refuses `OVER` with `403`
+  gets one `OVER` per request before `XOVER` (log: `refused OVER`, once);
+  `Commands not-over` saves that.
+- When the connection breaks after a posted article, before the server's
+  reply, NewsCache asks the server with `STAT` before sending it again:
+  if the server has it, the post counts as done. If that `STAT` fails
+  too, the article is queued and the client gets `240`; `updatenews`
+  posts it later, again after a `STAT`. An article without a
+  `Message-ID` (`dontgenmsgid`) can't be asked for and is sent again.
 - An article from the server may have at most `MaxArticleSize` bytes
   (global option, default 1048576), and other lines (status lines,
   overview records, the active list, `LISTGROUP`) at most 16 KiB. More is
@@ -236,7 +273,11 @@ the standard overview format.
   article is not stored.
 - Each upstream `LIST ACTIVE` reply is limited to 2000000 lines, 256 MiB
   and five minutes. Each `OVER` or `LISTGROUP` reply is limited to the
-  number of lines in its requested range and two minutes. These are
+  number of lines in its requested range and two minutes. All the `OVER`
+  replies for one range of 10000 numbers share one budget, however many
+  requests it takes: twice its numbers plus 16 records, 16385 bytes per
+  number, and five minutes (log: `upstream overview chunk limit exceeded`
+  or `deadline`); the records that came before are kept. These are
   whole-reply limits, independent of `ReadTimeout`. An incomplete reply
   is not marked fresh, and its upstream connection is closed rather than
   reused. An incomplete combined active list is retried after at most 60

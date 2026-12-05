@@ -225,6 +225,10 @@ prefetched nothing). Once one of them is given, it prefetches groups only
 with `-g` or `-o`: `-a` alone only posts the queue and refreshes the
 active list.
 
+`-g` also fetches a big article again when `newscacheclean` removed its
+`.art` file but kept the group's index. When the prefetched groups need
+more than `SpoolSize`, each cleaner run can remove bodies that the next
+prefetch fetches again; make `SpoolSize` large enough for them.
 
 The prefetch file has one entry per line:
 

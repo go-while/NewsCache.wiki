@@ -30,7 +30,7 @@ post right `POST` isn't, and before a required login most commands get
 |---|---|---|
 | `GROUP name` | `211 count first last name` | `411` only for a group that doesn't exist, or whose name isn't a newsgroup name (a `/` or an empty component, as in `a/b` or `a..b`); `403` when the upstream server fails for a group the spool doesn't know yet; `480`/`502` if the client may not read it |
 | `LISTGROUP [name [range]]` | `211 count first last name`, then the numbers | Requests adaptive ranges upstream and passes each list on as it arrives; see [[Caching and Large Groups]]. The read check comes before the group is selected. `411`/`403` as for `GROUP`; without a name, `412` when no group is selected or the current group no longer exists |
-| `LIST [ACTIVE [wildmat]]` | `215` | Groups in the client's `List`; a wildmat only narrows it. `403 the news server gave no active list, try again later` when the cache has no active list yet and no news server gave one (it refused `LIST ACTIVE` or couldn't be reached); NewsCache asks again after 60 s, or the first `Timeouts` value if that is shorter |
+| `LIST [ACTIVE [wildmat]]` | `215` | Groups in the client's `List`; a wildmat only narrows it. `403 the news server gave no active list, try again later` when the cache has no active list yet and no news server gave one (it refused `LIST ACTIVE` or couldn't be reached); NewsCache asks again after 60 s, or the first `Timeouts` value if that is shorter. Groups whose name holds a control byte or DEL are left out, here and in `LIST ACTIVE.TIMES` and `NEWGROUPS` |
 | `LIST ACTIVE.TIMES [wildmat]` | `215` | Local first-seen times, not upstream creation times; the creator is `news`. `403` as for `LIST ACTIVE` when there is no active list yet |
 | `LIST NEWSGROUPS [wildmat]` | `215` | Descriptions from `SpoolDirectory/.newsgroups`, which you create yourself; only groups in the client's `List` (and matching the wildmat) |
 | `LIST OVERVIEW.FMT` | `215` | NewsCache's overview format; byte and line counts are `:bytes` and `:lines` |
@@ -45,14 +45,14 @@ trailing characters or one that doesn't fit gets `501`.
 
 | Command | Reply | Notes |
 |---|---|---|
-| `ARTICLE`, `HEAD`, `BODY` `[n\|<id>]` | `220`/`221`/`222` | `423` no such number, `430` no such message-ID, `420` no current article, `412` no group; `403` when the upstream server fails |
+| `ARTICLE`, `HEAD`, `BODY` `[n\|<id>]` | `220`/`221`/`222` | `423` no such number, `430` no such message-ID, `420` no current article, `412` no group; `403` when the upstream server fails. By message-ID, a server that answers with another message-ID or a temporary error is skipped and the next one asked: `430` only when every server says it has no such article, `403` when none supplied it after a failure. The status line names the message-ID the server confirmed, also when the article's own `Message-ID` header differs or is missing |
 | `STAT [n\|<id>]` | `223 n <message-id>` | `423` for a missing number; a successful `STAT n` makes it the current article |
 | `NEXT`, `LAST` | `223` | `421`/`422` at the end or start of the group |
 | `OVER [range]`, `XOVER [range]` | `224` | Overview records; `OVER` returns `423` for an empty range, while `XOVER` returns an empty `224` list. Both return `420` without a range when there is no current article. `OVER <message-id>` is unsupported and returns `503` |
 | `HDR field [range\|<id>]` | `225` | See below |
-| `XHDR header [range\|<id>]` | `221` | `n value` lines, or `<id> value`; `(none)` for a missing header. `XHDR Lines` gives the number of body lines, as the overview does, also for articles with a `Lines` header. `420` without a range when there is no current article |
-| `XPAT header range\|<id> pattern...` | `221` | The `XHDR` lines whose value matches the wildmat pattern (several pattern words are joined with spaces) |
-| `POST` | `340`, then `240` | After the article only `240` or `441`: `441` for an invalid article, an invalid `Newsgroups` header, a group not in `PostTo`, an article larger than `MaxPostSize` or cut off before the final `.`, and a post that failed. Without the post right, `POST` itself gets `480` if a login could add it, otherwise `440` |
+| `XHDR header [range\|<id>]` | `221` | `n value` lines, or `<id> value`; `(none)` for a missing header. `XHDR Lines` gives the number of body lines, as the overview does, also for articles with a `Lines` header. By message-ID, `XHDR Bytes` gives the article's `Bytes` header (`(none)` without one), not its size. `420` without a range when there is no current article |
+| `XPAT header range\|<id> pattern...` | `221` | The `XHDR` lines whose value matches the wildmat pattern (several pattern words are joined with spaces). By message-ID, `XPAT Bytes` matches the article's `Bytes` header and finds nothing without one |
+| `POST` | `340`, then `240` | After the article only `240` or `441`: `441` for an invalid article (also one without the empty line that ends the headers), an invalid `Newsgroups` header, a group not in `PostTo`, an article larger than `MaxPostSize` or cut off before the final `.`, and a post that failed. Without the post right, `POST` itself gets `480` if a login could add it, otherwise `440` |
 
 By message-ID, articles come from the upstream server, or from the spool
 with `History on` (see [[Caching and Large Groups]]). An article the spool
@@ -90,7 +90,8 @@ connection rather than ending the list as if it were complete.
   overview's line count is metadata, and HDR must return the article's
   own header.
 - **By message-ID** it fetches the article, so every header is available,
-  plus `:bytes`.
+  plus `:bytes` (the article's size). `HDR Bytes` is the article's own
+  `Bytes` header, empty when it has none.
 - An article without the header gets a line with an empty value; a range
   with no articles gets `423`.
 - A folded header is unfolded by removing only the line breaks (RFC 5322
