@@ -282,6 +282,23 @@ leave articles cut off. Free space with `newscacheclean`, and keep
 `SpoolSize` well below the file system's size. The databases take the
 disk space of their full size (the history's 16 files about 8 MB).
 
+`SpoolSize` is only the target `newscacheclean` purges the cached
+articles and databases down to when it runs; NewsCache doesn't keep to
+it between runs, so keep enough free space. While the disk is full:
+
+- a post NewsCache would have to queue for later (the news server
+  unreachable) is refused with `441`; posts the news server takes
+  directly are not affected;
+- a list sent from the cache (`OVER`, `XOVER`, `HDR`, `XHDR`, `XPAT`,
+  and `LISTGROUP` where the news server doesn't support it) can leave
+  out articles when the group's database can't grow while the list is
+  sent;
+- a prefetch run of `updatenews` skips the rest of the block of 10000
+  article numbers it was storing, or the whole group when its database
+  can't grow; a later run tries again once there is space.
+
+See [doc/NewsCache.texi](https://github.com/go-while/NewsCache/blob/main/doc/NewsCache.texi) (SpoolDirectory, SpoolSize).
+
 ### The spool grows without limit
 
 Run `newscacheclean` regularly (cron or a systemd timer), and check
