@@ -114,8 +114,9 @@ Message-ID, the groups that hold it and the article number there. Then
 `ARTICLE`, `HEAD`, `BODY` and `STAT` with a message-ID, and the message-ID
 forms of `XHDR`, `XPAT` and `HDR`:
 
-- serve the article from the spool when it is there (also in offline mode
-  and with the upstream server down);
+- serve the article from the spool when it is there, from any group of a
+  crosspost that holds it (also in offline mode and with the upstream
+  server down);
 - fetch it by number, and store it, when the spool has only its overview
   record, so an article crossposted to several groups is fetched once;
 - otherwise go to the upstream server by message-ID.

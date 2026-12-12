@@ -45,8 +45,8 @@ trailing characters or one that doesn't fit gets `501`.
 
 | Command | Reply | Notes |
 |---|---|---|
-| `ARTICLE`, `HEAD`, `BODY` `[n\|<id>]` | `220`/`221`/`222` | `423` no such number, `430` no such message-ID, `420` no current article, `412` no group; `403` when the upstream server fails. By message-ID, a server that answers with another message-ID or a temporary error is skipped and the next one asked: `430` only when every server says it has no such article, `403` when none supplied it after a failure. The status line names the message-ID the server confirmed, also when the article's own `Message-ID` header differs or is missing |
-| `STAT [n\|<id>]` | `223 n <message-id>` | `423` for a missing number; a successful `STAT n` makes it the current article |
+| `ARTICLE`, `HEAD`, `BODY` `[n\|<id>]` | `220`/`221`/`222` | `423` no such number, `430` no such message-ID, `420` no current article (also when it no longer exists), `412` no group; `403` when the upstream server fails. By message-ID, a server that answers with another message-ID or a temporary error is skipped and the next one asked: `430` only when every server says it has no such article, `403` when none supplied it after a failure. The status line names the message-ID the server confirmed, also when the article's own `Message-ID` header differs or is missing |
+| `STAT [n\|<id>]` | `223 n <message-id>` | `423` for a missing number, `420` without one when the current article is gone; a successful `STAT n` makes it the current article |
 | `NEXT`, `LAST` | `223` | `421`/`422` at the end or start of the group |
 | `OVER [range]`, `XOVER [range]` | `224` | Overview records; `OVER` returns `423` for an empty range, while `XOVER` returns an empty `224` list. Both return `420` without a range when there is no current article. `OVER <message-id>` is unsupported and returns `503` |
 | `HDR field [range\|<id>]` | `225` | See below |
@@ -93,7 +93,8 @@ connection rather than ending the list as if it were complete.
   plus `:bytes` (the article's size). `HDR Bytes` is the article's own
   `Bytes` header, empty when it has none.
 - An article without the header gets a line with an empty value; a range
-  with no articles gets `423`.
+  with no articles gets `423`, and no range when the current article is
+  gone `420`.
 - A folded header is unfolded by removing only the line breaks (RFC 5322
   2.2.3); the white space around them stays. Each TAB then becomes a
   space, as in `OVER` (RFC 3977 8.5.2). Up to 1.3.22 a cached article

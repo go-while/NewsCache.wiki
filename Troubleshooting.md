@@ -213,7 +213,9 @@ These changes are on `main` and will be in the next release (see the
   connections instead of 4.
 - **Crossposts:** when a posting goes to multiple upstream servers,
   NewsCache adds missing `Date` and `Injection-Date` along with a shared
-  Message-ID before forwarding or queuing copies.
+  Message-ID before forwarding or queuing copies. A queued crosspost stays
+  queued while one of its servers can't be reached, even when another
+  refused it; once all were reached, a refused one goes to `.badArticles`.
 - **Log lines:** control bytes (below 0x20, and DEL) are written as `?`.
 - **SIGTERM:** a session ends within about a second, also while it waits
   for the upstream server, and doesn't reconnect after the signal.
