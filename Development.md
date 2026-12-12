@@ -58,7 +58,7 @@ NEWSCACHE_BIN=$PWD/../../src/newscache go test -count=1 -run TestXpat -v ./...
 - Some tests need the file-log build (`--without-syslog`) to read the log;
   with syslog they are skipped.
 - Tests that show a known, not yet fixed bug are skipped by default;
-  `NEWSCACHE_KNOWN_BUGS=fail` runs them as failing tests.
+  `NNTP_TEST_KNOWN_BUGS=fail` runs them as failing tests.
 
 `make distcheck TEXI2DVI=true` builds and tests the release tarball
 (`TEXI2DVI=true` skips the PDF manual when TeX isn't installed). New test
