@@ -15,7 +15,9 @@ Everything lives under `SpoolDirectory` (default `/var/cache/newscache`):
 
 Articles are stored only when a client reads them, and only for servers
 with `Options cached` (the default). `Options not-cached` passes a
-server's articles through.
+server's articles through; the overview it fetched for a client is kept
+for that connection until the client selects the group again after
+`GroupTimeout`, then it is fetched anew.
 
 ## When NewsCache asks the upstream server
 
