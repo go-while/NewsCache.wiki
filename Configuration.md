@@ -172,7 +172,7 @@ top level of the file they are an error.
 | `cached` / `not-cached` | Store articles from this server, or only pass them through (for example for a local news server). |
 | `offline` / `not-offline` | Never contact this server; only what `updatenews` fetched is available. |
 | `semioffline` | Contact the server when needed, except for the list of groups (fetch that with `updatenews -a`). |
-| `setpostflag` / `not-setpostflag` | Mark groups as not postable (`n`) in the active list if the server doesn't allow posting. |
+| `setpostflag` / `not-setpostflag` | Mark groups as not postable (`n`) in the active list if the server doesn't allow posting (its greeting, or `CAPABILITIES` after a login with `User`/`Password`). |
 | `ssl` | TLS from the start of the connection (usually port 563). |
 | `starttls` | Plain connection, then STARTTLS (usually port 119); never falls back to plain text. |
 | `noverify` | With `ssl`/`starttls`: don't verify the server's certificate (logged as a warning). |

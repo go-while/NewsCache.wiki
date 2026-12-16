@@ -298,6 +298,11 @@ it between runs, so keep enough free space. While the disk is full:
 - a prefetch run of `updatenews` skips the rest of the block of 10000
   article numbers it was storing, or the whole group when its database
   can't grow; a later run tries again once there is space.
+- a group whose first or last article number changed on the news server
+  keeps its old index ("the spool's index can't be resized, keeping
+  it" in the log) and is read as before (every command on such a group
+  answered `403` before
+  [#429](https://github.com/go-while/NewsCache/pull/429)).
 
 See [doc/NewsCache.texi](https://github.com/go-while/NewsCache/blob/main/doc/NewsCache.texi) (SpoolDirectory, SpoolSize).
 

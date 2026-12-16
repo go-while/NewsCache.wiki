@@ -24,7 +24,16 @@ number or a service name (`nntp`, `nntps`).
 
 Each group is read from the server whose `Read` list matches it **most
 specifically**, whatever the order of the entries; postings go to the
-server whose `PostTo` list matches.
+server whose `PostTo` list matches. A posting server may give the login the right to post
+but not to read: NewsCache asks it with `STAT` whether it has an article
+before posting it, and when the server refuses `STAT` (`502`, `480`) the
+article is posted without that check.
+
+With `User` and `Password`, the server's posting permission comes from
+`CAPABILITIES` after the login (`POST` listed or not), not from its
+greeting: a server that greets with `201` (no posting for the host) but
+lets the account post has its groups listed as postable (`y`) with
+`setpostflag`. A server without `CAPABILITIES` keeps its greeting's word.
 
 ```
 NewsServerList {
