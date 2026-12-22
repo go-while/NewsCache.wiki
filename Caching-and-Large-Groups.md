@@ -160,7 +160,8 @@ NewsCache itself doesn't delete articles to make room; `newscacheclean`
 does. It walks the spool, sorts group databases and article files by last
 access, removes outdated article files first and then the least recently
 used entries until the spool is below `SpoolSize` (in KB). The
-message-ID history counts toward `SpoolSize` (see above).
+message-ID history counts toward `SpoolSize` (see above). Its own look
+at a group's database doesn't count as an access.
 
 Article files in a group directory without a `.db` (left when the
 database was removed while a session still stored an article, or moved
@@ -232,6 +233,12 @@ active list.
 `.art` file but kept the group's index. When the prefetched groups need
 more than `SpoolSize`, each cleaner run can remove bodies that the next
 prefetch fetches again; make `SpoolSize` large enough for them.
+
+An article that is larger than `MaxArticleSize`, or that the server
+lists but refuses, is skipped with a log line, and the prefetch goes on
+with the next one. It is tried again in the next run. After three
+refusals in a row the rest of that range of 10000 numbers is left for
+the next run.
 
 The prefetch file has one entry per line:
 

@@ -76,6 +76,14 @@ groups is not in `PostTo`. The names in the `Newsgroups` header are
 separated by commas, with optional blanks or tabs around them; a name with
 white space in it is refused with `441 invalid Newsgroups header`.
 
+### libwrap (hosts.allow, hosts.deny)
+
+A NewsCache built with libwrap also checks each client against
+`/etc/hosts.allow` and `/etc/hosts.deny`; the AccessList still applies.
+A client whose address has no name counts as `UNKNOWN` there, one whose
+name doesn't lead back to its address as `PARANOID`. Neither matches
+`LOCAL` or `KNOWN`. A name lookup that takes too long counts as no name.
+
 ## Logins
 
 `Authentication` selects how a client logs in (`AUTHINFO USER` /
