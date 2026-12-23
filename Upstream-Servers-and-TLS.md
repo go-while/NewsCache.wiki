@@ -227,7 +227,7 @@ NewsCache then sees the proxy's address, so the `AccessList` must allow it.
 | `ReadTimeout seconds` | Give up the connection when the server sends or accepts nothing for this long, on each read and write (default 300; 0 disables this per-I/O timeout). Also over TLS. Some whole replies and TLS handshakes have separate limits below. |
 | `Retries n` | Reconnect this often when the server closes the connection or runs into `ReadTimeout` (default 3). |
 | `BindFrom address` | Local address for the connection (numeric). |
-| `Commands not-over`, `not-listgroup` | Don't use `OVER`/`XOVER` or `LISTGROUP` with servers that handle them badly. |
+| `Commands not-over`, `not-listgroup` | Don't use `OVER` (`XOVER` is used instead) or `LISTGROUP` with servers that handle them badly. |
 
 Upstream servers must have an overview database (`OVER` or `XOVER`).
 An upstream TLS handshake has a whole-handshake deadline: `ReadTimeout`
@@ -235,7 +235,10 @@ if nonzero, otherwise `ConnectTimeout` if nonzero, otherwise 60 seconds.
 Partial handshake data does not extend it.
 
 A reply of `400` from the server counts as a closed connection, and the
-command is sent again on a new one. A `503` ("feature not supported" in
+command is sent again on a new one. When the new connection answers `OVER`
+or `LISTGROUP` with `400` too (or no retry is left) and stays open, the
+server doesn't know the command, and NewsCache goes on without it for the
+rest of the process (after 1.3.23). A `503` ("feature not supported" in
 RFC 3977) is an ordinary reply, unless the server has closed the
 connection behind it, as old INN versions do with `503 Timeout` on an idle
 connection. While NewsCache sets up a connection:
@@ -266,7 +269,9 @@ connection. While NewsCache sets up a connection:
 - A refusal of `OVER` and then `XOVER` (`403`, `480` without a login, a
   rate limit) fails only that request. `OVER` or `XOVER` is turned off for
   the process only on `500`, `501` or `503` (without a close) or a positive
-  reply other than `224`. A server that always refuses `OVER` with `403`
+  reply other than `224`, `OVER` also on a repeated `400` (see above).
+  After a login (`User`, `Password`), a server whose `CAPABILITIES` doesn't
+  list `OVER` gets `XOVER` at once (after 1.3.23). A server that always refuses `OVER` with `403`
   gets one `OVER` per request before `XOVER` (log: `refused OVER`, once);
   `Commands not-over` saves that.
 - When the connection breaks after a posted article, before the server's
